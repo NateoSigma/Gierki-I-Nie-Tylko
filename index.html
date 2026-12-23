@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gierki I Nie Tylko</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#15172b,#252b55)}
+header{text-align:center;padding:38px 16px 18px} h1{margin:0;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:1px}
+.search-wrap{display:flex;justify-content:center;padding:12px 20px 30px}
+#search{width:min(560px,100%);padding:15px 19px;border:2px solid #777fe0;border-radius:14px;outline:none;font-size:1rem}
+.games{display:flex;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:22px;padding:0 20px 50px}
+.game-card{width:175px;min-height:235px;padding:16px 14px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:15px;background:#303765;border:1px solid #5965b4;border-radius:18px;box-shadow:0 8px 22px #0005;transition:transform .18s,background .18s}
+.game-card:hover{transform:translateY(-5px);background:#3b4584}.game-icon{width:130px;height:130px;object-fit:cover;border-radius:15px}
+.game-card button{width:100%;padding:12px;border:0;border-radius:10px;color:#fff;background:#00a86b;font-size:1rem;font-weight:bold;cursor:pointer}
+.game-card button:hover{background:#00c47d}.game-name{margin:0;font-weight:bold;text-align:center}.game-card[hidden]{display:none}.empty{display:none;text-align:center;color:#d6d9ff}
+</style>
+</head>
+<body>
+<header><h1>Gierki I Nie Tylko</h1></header>
+<div class="search-wrap"><input id="search" type="search" placeholder="🔎 Wyszukaj grę..." aria-label="Wyszukaj grę"></div>
+<main class="games">
+<article class="game-card" data-name="CardsRPG">
+<img class="game-icon" src="ikony/przygoda.png" alt="Ikona gry Cards RPG">
+<p class="game-name">Cards RPG</p><button onclick="location.href='Folder/CardsRPG/index.html'">GRAJ</button>
+</article>
+<article class="game-card" data-name="FiveNightAtGulczyk">
+<img class="game-icon" src="ikony/wyscigi.png" alt="Ikona gry Five Night At Gulczyk">
+<p class="game-name">Five Night At Gulczyk</p><button onclick="location.href='Folder/FiveNightAtGulczyk/index.html'">GRAJ</button>
+</article>
+<article class="game-card" data-name="KimJestes">
+<img class="game-icon" src="ikony/obby.png" alt="Ikona gry Kim Jesteś">
+<p class="game-name">Kim Jesteś</p><button onclick="location.href='Folder/KimJestes/index.html'">GRAJ</button>
+</article>
+<article class="game-card" data-name="PetSimulator">
+<img class="game-icon" src="ikony/wyscigi.png" alt="Ikona gry Pet Simulator">
+<p class="game-name">Pet Simulator</p><button onclick="location.href='Folder/PetSimulator/index.html'">GRAJ</button>
+</article>
+<article class="game-card" data-name="SchoolVsGames">
+<img class="game-icon" src="ikony/wyscigi.png" alt="Ikona gry School Vs Games">
+<p class="game-name">School Vs Games</p><button onclick="location.href='Folder/SchoolVsGames/index.html'">GRAJ</button>
+</article>
+<article class="game-card" data-name="SevenHoursInMinecraft">
+<img class="game-icon" src="ikony/wyscigi.png" alt="Ikona gry Seven Hours In Minecraft">
+<p class="game-name">Seven Hours In Minecraft</p><button onclick="location.href='Folder/SevenHoursInMinecraft/index.html'">GRAJ</button>
+</article>
+<article class="game-card" data-name="SymulatorRestalracji">
+<img class="game-icon" src="ikony/wyscigi.png" alt="Ikona gry Symulator Restałracji">
+<p class="game-name">Symulator Restałracji</p><button onclick="location.href='Folder/SymulatorRestalracji/index.html'">GRAJ</button>
+</article>
+</main>
+<p class="empty" id="empty">Nie znaleziono takiej gry.</p>
+<script>
+const search=document.getElementById('search'),cards=[...document.querySelectorAll('.game-card')],empty=document.getElementById('empty');
+search.addEventListener('input',()=>{const phrase=search.value.trim().toLocaleLowerCase('pl');let visible=0;cards.forEach(card=>{const match=card.dataset.name.toLocaleLowerCase('pl').includes(phrase);card.hidden=!match;if(match)visible++});empty.style.display=visible?'none':'block'});
+</script>
+</body></html>
