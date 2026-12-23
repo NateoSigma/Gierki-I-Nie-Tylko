@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>School vs Games</title>
+<style>
+:root{color-scheme:dark;--bg:#070816;--c:#36f5ff;--p:#ff4fd8;--v:#8b5cff;--g:#58ffb0;--y:#ffe66d;--r:#ff5a7a;--card:rgba(18,24,58,.86)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#f4f5ff;font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 15% 0,rgba(90,60,200,.32),transparent 42%),radial-gradient(ellipse at 90% 25%,rgba(0,210,230,.16),transparent 36%),radial-gradient(ellipse at 50% 110%,rgba(220,50,190,.18),transparent 45%),var(--bg);background-attachment:fixed;overflow-x:hidden}
+body.secret-mode{background:radial-gradient(ellipse at center,#2b0016,#050006 72%)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.hud{position:sticky;top:0;z-index:30;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:10px 16px;background:rgba(8,10,27,.9);backdrop-filter:blur(14px);border-bottom:1px solid rgba(54,245,255,.3)}
+.logo{font-weight:900;font-size:20px;background:linear-gradient(90deg,var(--c),var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(54,245,255,.5))}
+.lvb{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:900;color:#06131a;background:linear-gradient(135deg,var(--y),#ffa94a);box-shadow:0 0 14px rgba(255,230,109,.5)}
+.xp{flex:1;min-width:90px;max-width:240px}
+.chip{padding:3px 11px;border-radius:99px;font-weight:800;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
+.sp{flex:1}
+.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 12px}
+.nav button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:76px;padding:7px 10px;font-size:12px;font-weight:700;color:#cfe;cursor:pointer;border:1px solid rgba(115,132,255,.3);border-radius:12px;background:rgba(20,26,62,.8);transition:.18s}
+.nav button span{font-size:19px}
+.nav button:hover,.nav button.on{border-color:var(--c);color:#fff;box-shadow:0 0 14px rgba(54,245,255,.35);transform:translateY(-2px)}
+.nav button.on{background:linear-gradient(135deg,rgba(54,245,255,.2),rgba(139,92,255,.25))}
+.nav em{position:absolute;top:-6px;right:-4px;min-width:20px;padding:0 5px;border-radius:99px;background:var(--r);font-style:normal;font-size:11px;font-weight:900;animation:pulse 1.2s infinite}
+#c{max-width:1100px;margin:auto;padding:20px 14px 60px;text-align:center}
+h2{margin:6px 0 20px;font-size:clamp(24px,4vw,32px);font-weight:900;text-shadow:0 0 18px rgba(54,245,255,.45)}
+h3{margin:4px 0}hr{border:0;height:1px;margin:28px auto;max-width:800px;background:linear-gradient(90deg,transparent,var(--c),var(--p),transparent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;max-width:1000px;margin:0 auto 14px}
+.card{position:relative;overflow:hidden;padding:18px 14px;border-radius:18px;border:1px solid var(--rc,rgba(112,132,255,.35));background:linear-gradient(145deg,var(--card),rgba(10,13,36,.95));box-shadow:0 10px 28px rgba(0,0,0,.3);animation:in .45s backwards;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.4),0 0 16px var(--rc,rgba(54,245,255,.35))}
+.card.empty{display:grid;place-items:center;min-height:200px;font-size:20px;color:#7b86c4;border-style:dashed}
+.hero{max-width:560px;margin:0 auto 22px}.big{font-size:26px;font-weight:900}
+.sm{padding:12px 8px}.sm .avatar{width:64px;height:64px}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.avatar{display:block;width:96px;height:96px;object-fit:cover;margin:0 auto 10px;border-radius:18px;border:1px solid rgba(54,245,255,.6);box-shadow:0 0 16px rgba(54,245,255,.25)}
+.avatar.ph{display:grid;place-items:center;font-size:36px;font-weight:900;background:linear-gradient(135deg,var(--v),var(--p))}
+.unk{filter:brightness(0) contrast(2);opacity:.55}
+.stat{margin:4px 0;font-weight:800}.hp{color:var(--g)}.dmg{color:#ff8297}.heal{color:var(--c)}
+small{color:#a9b3e6}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:9px 16px;margin:6px 3px 0;border:1px solid rgba(115,132,255,.45);border-radius:11px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#3946b8,#7139b9);transition:transform .15s,filter .15s}
+.btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.18)}.btn:active:not(:disabled){transform:scale(.96)}.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn-green{color:#03261d;border-color:var(--g);background:linear-gradient(135deg,#54ffc0,#24d995)}
+.btn-yellow{color:#302400;border-color:var(--y);background:linear-gradient(135deg,#fff18a,#ffbd4a)}
+.btn-red{border-color:var(--r);background:linear-gradient(135deg,#ff416c,#a81768)}
+button:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+.bar{height:11px;border-radius:9px;background:#141939;overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.bar i{display:block;height:100%;width:100%;transition:width .5s cubic-bezier(.3,.9,.3,1);background:linear-gradient(90deg,#27d98f,var(--g))}
+.bar.low i{background:linear-gradient(90deg,#ff416c,#ff8a5a)}.bar.x i{background:linear-gradient(90deg,var(--c),var(--p))}.bar.m i{background:linear-gradient(90deg,var(--v),var(--c))}
+.arena{max-width:900px;margin:auto;display:grid;gap:16px}
+.stage{position:relative;padding:22px 16px;border-radius:24px;border:1px solid rgba(255,90,130,.4);background:radial-gradient(ellipse at 50% 100%,rgba(255,79,216,.25),transparent 65%),var(--card)}
+.enemy .avatar{width:150px;height:150px;border-color:var(--r);animation:float 3s ease-in-out infinite}
+.boss{border-color:var(--y);box-shadow:0 0 30px rgba(255,230,109,.25)}.boss .avatar{box-shadow:0 0 34px var(--y)}
+@keyframes float{50%{transform:translateY(-9px)}}
+.intent{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:99px;background:rgba(255,90,122,.15);border:1px solid var(--r);font-weight:800;animation:pulse 1.3s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.party{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.mem{position:relative;padding:12px 10px;border-radius:16px;border:1px solid rgba(112,132,255,.4);background:var(--card);transition:.25s}
+.mem .avatar{width:64px;height:64px;margin-bottom:6px}
+.mem.tgt{border-color:var(--r);box-shadow:0 0 18px rgba(255,90,122,.5)}
+.mem.dead{filter:grayscale(1);opacity:.4}
+.wave{font-weight:900;font-size:18px}
+.pips{display:flex;gap:8px;justify-content:center}.pips i{width:34px;height:12px;border-radius:6px;background:#1b2147;transition:.3s}.pips i.on{background:linear-gradient(90deg,var(--y),#ff9f43);box-shadow:0 0 12px var(--y)}
+.pop{position:absolute;left:50%;top:25%;z-index:5;font-size:26px;font-weight:900;pointer-events:none;text-shadow:0 2px 6px #000;animation:pop 1s ease-out forwards}
+.pop.d{color:#ff8297}.pop.c{color:var(--y);font-size:38px}.pop.h{color:var(--g)}
+@keyframes pop{0%{transform:translate(-50%,0) scale(.5);opacity:0}15%{transform:translate(-50%,-10px) scale(1.3);opacity:1}100%{transform:translate(-50%,-80px);opacity:0}}
+.log{max-height:150px;overflow-y:auto;padding:12px 16px;text-align:left;line-height:1.7;color:#d9eaff;background:rgba(5,8,24,.9);border:1px solid rgba(54,245,255,.25);border-left:3px solid var(--c);border-radius:13px}
+#ip{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#ban{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:60}
+#ban h1{margin:0;font-size:clamp(34px,9vw,84px);font-weight:900;text-shadow:0 0 26px currentColor;animation:ban 1.6s both}
+@keyframes ban{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+#tt{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:70}
+.toast{padding:10px 18px;border-radius:12px;background:#151a45;border:1px solid var(--c);font-weight:800;animation:in .3s,out .4s 2.8s forwards}.toast.g{border-color:var(--g)}.toast.r{border-color:var(--r)}
+@keyframes out{to{opacity:0;transform:translateY(10px)}}
+.stitle{margin-top:9vh;color:#ff244f;font:900 clamp(32px,8vw,58px) monospace;text-shadow:0 0 25px #ff003c;animation:flick 1.1s infinite}
+@keyframes flick{20%,44%,72%{opacity:.5}60%{opacity:.9}}
+.days{display:flex;gap:6px;justify-content:center;margin:12px 0}.days b{width:34px;padding:6px 0;border-radius:9px;background:#1b2147}.days b.on{background:linear-gradient(135deg,var(--y),#ff9f43);color:#241800}
+@media(max-width:600px){.nav button{flex:1 1 28%}.logo{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body>
+<canvas id="fx"></canvas><div id="ban"></div><div id="tt"></div>
+<div class="hud"><span class="logo">School vs Games</span><span class="lvb" id="lv">1</span><div class="xp"><div class="bar x"><i id="xpf"></i></div></div><span class="sp"></span><span class="chip" id="tr"></span><span class="chip" id="gd"></span></div>
+<div class="nav"></div><div id="c"></div>
+<audio id="bgm" loop><source src="music.mp3"></audio>
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms)),rnd=a=>a[Math.random()*a.length|0],MAX_TEAM=3;
+let damageDealt=0,enemiesDefeated=0,zombiesDefeated=0,elevenDefeated=0,trophies=0,gold=0,wins=0,curStreak=0,bestStreak=0,playerLevel=1,playerXP=0,musicEnabled=false,sfxOn=true,dailyRewardDate='',dailyStreak=0,inventory={},kills={},team=[],B=null,cur='profile';
+let characters=[{id:1,name:'Adrian',dmg:3,hp:20,maxHp:20,img:'Adrian.webp',up:0}];
+const mk=(id,desc,goal,cu,unit,reward)=>({id,title:id+' Misja',desc,goal,cur:cu,unit,completed:false,check:()=>cu()>=goal,reward});
+let missions=[
+mk(1,'Zadaj 1500 obrażeń przeciwnikom',1500,()=>damageDealt,'DMG',{id:2,name:'Natalka',dmg:2,heal:1,hp:22,maxHp:22,img:'Natalka.webp'}),
+mk(2,'Pokonaj 100 przeciwników',100,()=>enemiesDefeated,'wrogów',{id:3,name:'Oliwier',dmg:6,hp:18,maxHp:18,img:'Oliwier.webp'}),
+mk(3,'Zadaj 4000 obrażeń przeciwnikom',4000,()=>damageDealt,'DMG',{id:4,name:'Nastia',dmg:2,hp:22,maxHp:22,img:'Nastia.webp'}),
+mk(4,'Pokonaj 60 Zombie',60,()=>zombiesDefeated,'Zombie',{id:5,name:'Milena',dmg:7,hp:18,maxHp:18,img:'Milena.webp'}),
+mk(5,'Pokonaj 25 Eleven',25,()=>elevenDefeated,'Eleven',{id:101,name:'Dżejm',dmg:5,hp:25,maxHp:25,img:'Dzejm.webp'}),
+mk(6,'Zdobądź 3000 pucharków',3000,()=>trophies,'pucharków',{id:100,name:'Karol',dmg:5,hp:30,maxHp:30,img:'Karol.webp'}),
+mk(7,'Zadaj 15000 obrażeń przeciwnikom',15000,()=>damageDealt,'DMG',{id:102,name:'Mateusz',dmg:8,hp:16,maxHp:16,img:'Mateusz.webp'})];
+const E=(name,dmg,hp,img,aoe,drop)=>({name,dmg,hp,maxHp:hp,img:img||name.replace(/ /g,'')+'.png',aoe:!!aoe,drop:drop&&{name:drop}});
+const easyEnemies=[E('Zombie',1,10,0,0,'Zgniła kość'),E('Posuch',4,13,0,0,'Pustynna kość'),E('Gus',3,12,0,0,'Balon'),E('Kee Kee',2,8),E('Chicken',1,5,0,0,'Pióro'),E('Skeleton',5,12,0,0,'Kość'),E('Bon Bon',2,16),E('Cone Zombie',2,15,0,0,'Zgniła kość'),E('Pig',1,8,'Pig.png')];
+const normalEnemies=[E('Freddy',4,30,0,0,'Metal'),E('Steve',4,20),E('Foxy',7,28,0,0,'Metal'),E('Bonnie',7,30,0,1,'Metal'),E('Bunzo Bunny',6,24),E('Piglin',4,20),E('Spike',6,22),E('Ghast',8,16,0,1)];
+const hardcoreEnemies=[E('Nightmare Bonnie',9,36),E('Eleven',16,30)];
+const impossibleEnemies=[E('Demogorgon',12,42,0,1,'Pazur Demogorgona'),E('The Deer',16,40)];
+const secretBoss={...E('Shadow Freddy',14,150,0,1,'Część Otchłani'),secret:true};
+const getAllEnemies=()=>[...easyEnemies,...normalEnemies,...hardcoreEnemies,...impossibleEnemies,secretBoss];
+const MODES={easy:{n:'Easy',ico:'🟢',pool:easyEnemies,waves:3,tr:1,xp:2,gold:3,lv:1,hx:1.4,dx:1.15},normal:{n:'Normal',ico:'🟡',pool:normalEnemies,waves:4,tr:2,xp:3,gold:7,lv:5,hx:1.6,dx:1.25},hardcore:{n:'Hardcore',ico:'🔴',pool:hardcoreEnemies,waves:5,tr:4,xp:5,gold:14,lv:12,hx:1.8,dx:1.3},impossible:{n:'Impossible',ico:'💀',pool:impossibleEnemies,waves:5,tr:6,xp:8,gold:25,lv:22,hx:2,dx:1.4}};
+const ITEMS={
+'Metalowa Kość':{i:'🦴',d:'+3 DMG dla każdej postaci do końca walki',use(){B.buff+=3;return 1}},
+'Mikstura leczenia':{i:'🧪',d:'Leczy żywych członków drużyny o 10 HP',use(){alive().forEach(m=>{m.hp=Math.min(m.maxHp,m.hp+10);pop('m'+m.id,'+10','h')});sfx('heal');return 1}},
+'Kościany Totem':{i:'💀',d:'Wskrzesza poległą postać z połową HP',use(){const d=B.party.find(m=>m.hp<=0);if(!d)return 0;d.hp=Math.ceil(d.maxHp/2);pop('m'+d.id,'↺','h');sfx('heal');return 1}}};
+const RECIPES=[{out:'Metalowa Kość',ing:{'Metal':2,'Kość':2}},{out:'Mikstura leczenia',ing:{'Pióro':4,'Balon':2}},{out:'Kościany Totem',ing:{'Zgniła kość':4,'Pustynna kość':2}}];
+const RANKS=[[0,'Nowicjusz','🌱'],[100,'Brąz','🥉'],[400,'Srebro','🥈'],[1200,'Złoto','🥇'],[3000,'Platyna','💠'],[7000,'Diament','💎']];
+const MAXUP=12;
+const NAV=[['profile','👤','Profil'],['team','🛡️','Drużyna'],['missions','🎯','Misje'],['battle','⚔️','Walka'],['inv','🎒','Ekwipunek'],['craft','⚒️','Crafting'],['trophies','🏆','Rangi'],['daily','🎁','Nagroda'],['settings','⚙️','Opcje']];
+const xpNeeded=()=>Math.round(10*Math.pow(playerLevel,1.4)),getTeam=()=>team.map(id=>characters.find(c=>c.id==id)).filter(Boolean),alive=()=>B.party.filter(m=>m.hp>0),usable=()=>Object.keys(ITEMS).filter(k=>inventory[k]>0),upCost=c=>Math.round(40*Math.pow(1.45,c.up||0));
+function rar(c){const p=c.dmg*2+c.maxHp/4+(c.heal||0)*3;return p>=17?['#ffe66d','Legendarna']:p>=14?['#ff4fd8','Epicka']:p>=10?['#36f5ff','Rzadka']:['#8c96d8','Zwykła']}
+const av=(s,n,c='')=>`<img class="avatar ${c}" src="${s}" alt="" onerror="fb(this)" data-n="${n}">`;
+function fb(i){const d=document.createElement('div');d.className=i.className+' ph';d.textContent=i.dataset.n[0];i.replaceWith(d)}
+const dk=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---------- dźwięk i efekty ---------- */
+let AC;function tone(f,d,t='square',v=.05,s=0){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+s;o.type=t;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
+function sfx(k){if(!sfxOn)return;({click:()=>tone(520,.06,'triangle'),hit:()=>{tone(160,.15,'sawtooth',.07);tone(90,.2,'square',.05,.04)},crit:()=>{tone(300,.1,'square',.07);tone(640,.2,'square',.07,.08)},heal:()=>{tone(660,.1,'sine',.07);tone(880,.15,'sine',.05,.09)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.07,i*.1)),lose:()=>[300,240,180,120].forEach((f,i)=>tone(f,.25,'sawtooth',.06,i*.15))})[k]()}
+const cv=$('#fx'),cx=cv.getContext('2d');let P=[];const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();addEventListener('resize',rs);
+if(!RM)for(let i=0;i<45;i++)P.push({bg:1,x:Math.random()*cv.width,y:Math.random()*cv.height,vx:0,vy:-.15-Math.random()*.3,r:Math.random()*1.8+.5});
+function burst(n=90){for(let i=0;i<n;i++)P.push({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*11,vy:-Math.random()*11-2,r:3+Math.random()*3,c:`hsl(${Math.random()*360},100%,65%)`,life:90})}
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>{p.x+=p.vx;p.y+=p.vy;if(p.bg){if(p.y<-5){p.y=cv.height+5;p.x=Math.random()*cv.width}cx.globalAlpha=.3;cx.fillStyle='#8fdcff'}else{p.vy+=.28;p.life--;cx.globalAlpha=Math.max(0,p.life/90);cx.fillStyle=p.c}cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();return p.bg||p.life>0});requestAnimationFrame(loop)})();
+const flash=el=>el&&el.animate([{filter:'brightness(3) saturate(0)'},{filter:'none'}],{duration:260});
+const lunge=(el,dy)=>el&&el.animate([{transform:'translateY(0)'},{transform:`translateY(${dy}px) scale(1.12)`},{transform:'translateY(0)'}],{duration:380,easing:'ease-in-out'});
+const shake=n=>$('#c').animate([{transform:'translate(0)'},{transform:`translate(${-6*n}px,${3*n}px)`},{transform:`translate(${6*n}px,${-3*n}px)`},{transform:`translate(${-3*n}px,0)`},{transform:'translate(0)'}],{duration:320});
+function pop(id,t,c){const h=document.getElementById(id);if(!h)return;const s=document.createElement('span');s.className='pop '+c;s.textContent=t;h.appendChild(s);setTimeout(()=>s.remove(),1000)}
+function banner(t,c='var(--c)'){$('#ban').innerHTML=`<h1 style="color:${c}">${t}</h1>`}
+function toast(t,c=''){const d=document.createElement('div');d.className='toast '+c;d.textContent=t;$('#tt').appendChild(d);setTimeout(()=>d.remove(),3300)}
+function setBar(i,p){p=Math.max(0,Math.min(1,p));i.style.width=p*100+'%';i.parentNode.classList.toggle('low',p<.3)}
+
+/* ---------- HUD i nawigacja ---------- */
+function hud(){$('#lv').textContent=playerLevel;$('#xpf').style.width=playerXP/xpNeeded()*100+'%';$('#tr').textContent='🏆 '+trophies;$('#gd').textContent='🪙 '+gold;const n=missions.filter(m=>!m.completed&&m.check()).length,b=$('#bd');if(b){b.textContent=n;b.style.display=n?'':'none'}}
+function show(k){sfx('click');cur=k;document.body.classList.remove('secret-mode');$('.nav').style.display='flex';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==k));$('#c').innerHTML=SCR[k]();document.querySelectorAll('#c .card').forEach((c,i)=>c.style.animationDelay=i*45+'ms');hud()}
+const SCR={
+profile(){const st=[['⚔️','Zadane obrażenia',damageDealt],['💀','Pokonani wrogowie',enemiesDefeated],['🏅','Wygrane walki',wins],['🔥','Seria wygranych',curStreak+' (rekord '+bestStreak+')'],['🏆','Pucharki',trophies],['🪙','Złoto',gold]];
+return `<h2>Profil</h2><div class="card hero"><div class="big">⭐ Poziom ${playerLevel}</div><div class="bar x"><i style="width:${playerXP/xpNeeded()*100}%"></i></div><p>🧪 ${playerXP} / ${xpNeeded()} XP<br><small>Nowy poziom: +1 HP dla postaci i leczenie 30% HP drużyny w trakcie walki.</small></p></div><div class="grid">${st.map(s=>`<div class="card"><div class="big">${s[0]}</div><small>${s[1]}</small><div class="stat">${s[2]}</div></div>`).join('')}</div><button class="btn btn-green" onclick="show('battle')">⚔️ Do walki</button>`},
+team(){const T=getTeam();let h=`<h2>Drużyna ${T.length}/${MAX_TEAM}</h2><div class="grid">`;for(let i=0;i<MAX_TEAM;i++)h+=T[i]?card(T[i]):`<div class="card empty">＋<br>Wolny slot</div>`;return h+`</div><hr><h2>Twoje postacie</h2><p><small>Ulepszenie daje +1 DMG i +2 HP (maks. 12 razy, koszt rośnie z każdym poziomem). Złoto zdobywasz w walkach i z nagrody dnia.</small></p><div class="grid">${characters.map(card).join('')}</div>`},
+missions(){const A=missions.filter(m=>!m.completed);return `<h2>Misje (${missions.length-A.length}/${missions.length} ukończonych)</h2><div class="grid">${A.map(m=>{const ok=m.check();return `<div class="card" style="--rc:${ok?'#58ffb0':'#6f84ff'}"><h3>${m.title}</h3><p>${m.desc}</p><div class="bar m"><i style="width:${Math.min(1,m.cur()/m.goal)*100}%"></i></div><small>${Math.min(m.cur(),m.goal)} / ${m.goal} ${m.unit}</small><p><b>Nagroda:</b> ${m.reward.name}<br><span class="dmg">⚔ ${m.reward.dmg}</span> <span class="hp">❤ ${m.reward.hp}</span>${m.reward.heal?` <span class="heal">💚 ${m.reward.heal}</span>`:''}</p><button class="btn ${ok?'btn-green':''}" ${ok?'':'disabled'} onclick="doneM(${m.id})">${ok?'Odbierz nagrodę':'W trakcie'}</button></div>`}).join('')||'<div class="card"><h3>Wszystko ukończone! 🎉</h3></div>'}</div>`},
+battle(){return `<h2>Wybierz tryb walki</h2><div class="grid">${Object.entries(MODES).map(([k,m])=>`<div class="card"><div class="big">${m.ico}</div><h3>${m.n}</h3><p>${m.waves} ${m.waves>4?'fal':'fale'}, na końcu boss</p><div class="stat">🏆 +${m.tr} 🧪 +${m.xp} 🪙 +${m.gold}</div><small>za każdą pokonaną falę</small><br><button class="btn" ${playerLevel<m.lv?'disabled':''} onclick="startBattle('${k}')">${playerLevel<m.lv?'🔒 Poziom '+m.lv:'Walcz'}</button></div>`).join('')}</div><p><small>W walce: obrona ładuje atak specjalny i zmniejsza obrażenia o połowę. Wróg zawsze zapowiada swój cel. W trybie Impossible ukrywa się sekretny boss.</small></p>`},
+inv(){const e=Object.entries(inventory).filter(([,n])=>n>0),all=getAllEnemies(),kn=all.filter(x=>kills[x.name]).length;return `<h2>🎒 Ekwipunek</h2><div class="grid">${e.length?e.map(([k,n])=>{const it=ITEMS[k];return `<div class="card"><div class="big">${it?it.i:'📦'}</div><h3>${k}</h3><div class="stat">× ${n}</div><small>${it?it.d:'Materiał do craftingu'}</small></div>`}).join(''):'<div class="card"><h3>Pusto</h3><p>Pokonuj wrogów, aby zdobywać przedmioty.</p></div>'}</div><hr><h2>📖 Bestiariusz ${kn}/${all.length}</h2><div class="grid">${all.map(x=>{const k=kills[x.name];return `<div class="card sm">${av(x.img,k?x.name:'?',k?'':'unk')}<b>${k?x.name:'???'}</b><br><small>${k?'Pokonany ×'+k+(x.drop?', drop: '+x.drop.name:''):'Nieznany wróg'}</small></div>`}).join('')}</div>`},
+craft(){return `<h2>⚒️ Crafting</h2><p>Stworzone przedmioty możesz użyć w walce przyciskiem 🎒.</p><div class="grid">${RECIPES.map((r,i)=>{const ok=Object.entries(r.ing).every(([k,n])=>(inventory[k]||0)>=n),it=ITEMS[r.out];return `<div class="card" style="--rc:${ok?'#58ffb0':'#6f84ff'}"><div class="big">${it.i}</div><h3>${r.out}</h3><small>${it.d}</small>${Object.entries(r.ing).map(([k,n])=>`<div class="stat ${(inventory[k]||0)>=n?'hp':'dmg'}">${k}: ${inventory[k]||0}/${n}</div>`).join('')}<button class="btn ${ok?'btn-green':''}" ${ok?'':'disabled'} onclick="craft(${i})">${ok?'⚒️ Stwórz':'Brak składników'}</button></div>`}).join('')}</div>`},
+trophies(){const i=RANKS.filter(r=>trophies>=r[0]).length-1,r=RANKS[i],n=RANKS[i+1];return `<h2>🏆 Rangi</h2><div class="card hero"><div class="big">${r[2]} ${r[1]}</div><p style="font-size:30px;font-weight:900">🏆 ${trophies}</p>${n?`<div class="bar x"><i style="width:${(trophies-r[0])/(n[0]-r[0])*100}%"></i></div><small>Do rangi ${n[2]} ${n[1]}: ${n[0]-trophies} pucharków</small>`:'<small>Najwyższa ranga!</small>'}</div><div class="grid">${Object.values(MODES).map(m=>`<div class="card sm"><b>${m.ico} ${m.n}</b><p>+${m.tr} 🏆 za falę</p></div>`).join('')}</div>`},
+daily(){const done=dailyRewardDate==dk(),s=done?dailyStreak:(dailyRewardDate==dk(-1)?dailyStreak+1:1),g=10+5*Math.min(s-1,6);return `<h2>🎁 Nagroda dnia</h2><div class="card hero"><div class="big">🧪 +5 XP &nbsp; 🪙 +${g}</div><div class="days">${[1,2,3,4,5,6,7].map(d=>`<b class="${d<=Math.min(s,7)&&(done||d<s)?'on':''}">${d}</b>`).join('')}</div><p>${done?'Odebrano. Wróć jutro, aby zwiększyć serię.':`Seria: dzień ${s}. Im dłuższa seria, tym więcej złota.`}</p><button class="btn btn-green" ${done?'disabled':''} onclick="claimDaily()">${done?'Odebrano dzisiaj':'Odbierz nagrodę'}</button></div>`},
+settings(){return `<h2>Opcje</h2><button class="btn" onclick="toggleMusic()">${musicEnabled?'🔇 Wyłącz muzykę':'🎵 Włącz muzykę'}</button><button class="btn" onclick="sfxOn=!sfxOn;saveGame();show('settings')">${sfxOn?'🔈 Wyłącz efekty dźwiękowe':'🔊 Włącz efekty dźwiękowe'}</button><br><br><button class="btn btn-yellow" onclick="resetGame()">Resetuj całą grę</button>`}};
+function card(c){const[col,lab]=rar(c),inT=team.includes(c.id),u=c.up||0,cost=upCost(c);return `<div class="card" style="--rc:${col}"><small style="color:${col}">${lab}</small>${av(c.img,c.name)}<h3>${c.name}</h3><div class="stat dmg">⚔ DMG ${c.dmg}</div>${c.heal?`<div class="stat heal">💚 HEAL ${c.heal}</div>`:''}<div class="stat hp">❤ HP ${c.maxHp}</div><small>Ulepszenia: ${u}/${MAXUP}</small><br>${inT?`<button class="btn" onclick="rmT(${c.id})">Usuń z drużyny</button>`:team.length<MAX_TEAM?`<button class="btn" onclick="addT(${c.id})">Dodaj do drużyny</button>`:''}<button class="btn btn-yellow" ${u>=MAXUP||gold<cost?'disabled':''} onclick="upg(${c.id})">${u>=MAXUP?'MAX':'⬆ '+cost+' 🪙'}</button></div>`}
+function addT(id){if(team.length<MAX_TEAM&&!team.includes(id))team.push(id);saveGame();show('team')}
+function rmT(id){team=team.filter(x=>x!=id);saveGame();show('team')}
+function upg(id){const c=characters.find(x=>x.id==id),p=upCost(c);if(gold<p||(c.up||0)>=MAXUP)return;gold-=p;c.up=(c.up||0)+1;c.dmg++;c.maxHp+=2;c.hp=c.maxHp;sfx('heal');saveGame();show('team');toast(c.name+' jest silniejszy!','g')}
+function doneM(id){const m=missions.find(x=>x.id==id);if(!m||m.completed||!m.check())return;m.completed=true;if(!characters.some(c=>c.id==m.reward.id))characters.push({...m.reward,up:0});saveGame();burst();sfx('win');toast('🎉 Nowa postać: '+m.reward.name,'g');show('missions')}
+function craft(i){const r=RECIPES[i];if(!Object.entries(r.ing).every(([k,n])=>(inventory[k]||0)>=n))return;Object.entries(r.ing).forEach(([k,n])=>{inventory[k]-=n;if(inventory[k]<=0)delete inventory[k]});addDrop(r.out);sfx('heal');saveGame();show('craft');toast('Stworzono: '+r.out,'g')}
+const addDrop=n=>inventory[n]=(inventory[n]||0)+1;
+function claimDaily(){if(dailyRewardDate==dk())return;dailyStreak=dailyRewardDate==dk(-1)?dailyStreak+1:1;dailyRewardDate=dk();const g=10+5*Math.min(dailyStreak-1,6);gold+=g;addXP(5);saveGame();burst(50);show('daily');toast(`+5 XP i +${g} złota`,'g')}
+function addXP(a){let n=0;playerXP+=a;while(playerXP>=xpNeeded()){playerXP-=xpNeeded();playerLevel++;characters.forEach(c=>{c.maxHp++;c.hp=c.maxHp});n++}if(n){banner('⬆ POZIOM '+playerLevel,'var(--y)');sfx('win');burst(60)}hud();return n}
+function toggleMusic(){musicEnabled=!musicEnabled;musicEnabled?$('#bgm').play().catch(()=>{}):$('#bgm').pause();saveGame();show('settings')}
+
+/* ---------- walka ---------- */
+function startBattle(mode){const T=getTeam();if(!T.length){toast('Dodaj postać do drużyny!','r');return show('team')}
+if(playerLevel<MODES[mode].lv){toast('Tryb odblokuje się na poziomie '+MODES[mode].lv,'r');return show('battle')}
+const secret=mode=='impossible'&&Math.random()<.04,m=MODES[mode];
+B={mode,m,wave:0,waves:secret?1:m.waves,charge:0,guard:false,buff:0,busy:false,log:[],secret,tr:0,xp:0,gold:0,drops:[],party:T.map(c=>({...c,hp:c.maxHp}))};
+nextEnemy();$('.nav').style.display='none';
+if(secret){document.body.classList.add('secret-mode');B.log.push('☠️ Sekretna walka odkryta!');sfx('lose');$('#c').innerHTML=`<div class="stitle">School vs Games</div><p style="color:#ff4444;font-weight:900">SEKRETNY BOSS</p><button class="btn btn-red" onclick="drawBattle()">WALCZ</button>`}else drawBattle()}
+function nextEnemy(){const m=B.m,i=B.wave,b=B.secret?secretBoss:rnd(m.pool);const ls=1+.03*(playerLevel-1);B.e={...b,maxHp:Math.round(b.maxHp*(1+.45*i)*m.hx*ls),dmg:Math.round(b.dmg*(1+.2*i)*m.dx*ls),boss:B.secret||(B.waves>1&&i==B.waves-1)};B.e.hp=B.e.maxHp;intend()}
+function intend(){const e=B.e;e.heavy=Math.random()<.3;e.tgt=e.aoe?0:rnd(alive()).id}
+function drawBattle(){const e=B.e;B.busy=false;$('#c').innerHTML=`<div class="arena"><div class="wave">${B.m.ico} ${B.m.n}: fala <span id="wv"></span></div>
+<div class="stage enemy ${e.boss?'boss':''}" id="es">${av(e.img,e.name)}<h3 id="en">${e.boss?'👑 ':''}${e.name}</h3><div class="bar"><i id="eh"></i></div><small id="et"></small><br><div class="intent" id="in"></div></div>
+<div class="party">${B.party.map(m=>`<div class="mem" id="m${m.id}">${av(m.img,m.name)}<b>${m.name}</b><div class="bar"><i></i></div><small></small></div>`).join('')}</div>
+<div><small>Energia ataku specjalnego</small><div class="pips" id="pp"><i></i><i></i><i></i></div></div>
+<div class="acts"><button class="btn btn-green" onclick="act('atk')">⚔️ Atak</button><button class="btn btn-yellow" id="bs" onclick="act('special')">⚡ Specjalny ×2</button><button class="btn" onclick="act('guard')">🛡 Obrona</button><button class="btn" id="bi" onclick="togItems()">🎒 Przedmioty</button></div><div id="ip"></div><div class="log" id="lg"></div></div>`;
+$('#es').animate([{transform:'translateY(-30px)',opacity:0},{transform:'none',opacity:1}],{duration:450,easing:'ease-out'});renderLog();upd()}
+function upd(){const e=B.e,tg=B.party.find(m=>m.id==e.tgt);$('#wv').textContent=(B.wave+1)+'/'+B.waves;setBar($('#eh'),e.hp/e.maxHp);$('#et').textContent=`❤ ${Math.max(0,e.hp)}/${e.maxHp}  ⚔ ${e.dmg}`;
+$('#in').textContent=e.aoe?`💥 Uderzy całą drużynę${e.heavy?' z całej siły':''}!`:`🎯 Cel: ${tg?tg.name:'?'}${e.heavy?' (silny atak!)':''}`;
+B.party.forEach(m=>{const x=$('#m'+m.id);x.classList.toggle('dead',m.hp<=0);x.classList.toggle('tgt',m.hp>0&&(e.aoe||e.tgt==m.id));setBar(x.querySelector('.bar i'),m.hp/m.maxHp);x.querySelector('small').textContent=`${Math.max(0,m.hp)}/${m.maxHp}  ⚔ ${m.dmg+B.buff}`});
+document.querySelectorAll('#pp i').forEach((p,i)=>p.classList.toggle('on',i<B.charge));acts()}
+function acts(){document.querySelectorAll('.acts button').forEach(b=>b.disabled=B.busy||(b.id=='bs'&&B.charge<3)||(b.id=='bi'&&!usable().length))}
+function say(t){B.log.push(t);renderLog()}
+function renderLog(){const l=$('#lg');if(l){l.innerHTML=B.log.slice(-6).map(x=>'• '+x).join('<br>');l.scrollTop=1e5}}
+function togItems(){const p=$('#ip');p.innerHTML=p.innerHTML?'':usable().map(k=>`<button class="btn" onclick="useItem('${k}')">${ITEMS[k].i} ${k} ×${inventory[k]}<small>${ITEMS[k].d}</small></button>`).join('')}
+function useItem(k){if(B.busy||!inventory[k])return;if(!ITEMS[k].use()){toast('To teraz nic nie da','r');return}inventory[k]--;sfx('click');say(`${ITEMS[k].i} Użyto: ${k}.`);togItems();upd()}
+async function act(t){if(B.busy)return;B.busy=true;acts();sfx('click');const e=B.e,A=alive(),sp=t=='special';
+const heal=A.reduce((s,m)=>s+(m.heal||0),0);
+if(heal){A.forEach(m=>{const h=Math.min(heal,m.maxHp-m.hp);if(h>0){m.hp+=h;pop('m'+m.id,'+'+h,'h')}});sfx('heal');say('💚 Leczenie drużyny: +'+heal);upd();await sleep(350)}
+B.guard=t=='guard';
+if(B.guard){B.charge=Math.min(3,B.charge+1);say('🛡 Drużyna broni się: obrażenia −50%.');upd();await sleep(400)}
+else{if(sp){B.charge=0;say('⚡ ATAK SPECJALNY! Podwójne obrażenia.');shake(2)}else B.charge=Math.min(3,B.charge+1);
+let tot=0;for(const m of A){const crit=Math.random()<.1,d=(m.dmg+B.buff)*(sp?2:1)*(crit?2:1);lunge($('#m'+m.id),-18);await sleep(170);e.hp-=d;tot+=d;damageDealt+=d;pop('es',d+(crit?'!':''),crit?'c':'d');flash($('#es .avatar'));sfx(crit?'crit':'hit');if(crit)say(`💥 Trafienie krytyczne: ${m.name}!`);upd();await sleep(230);if(e.hp<=0)break}
+say(`Drużyna zadaje ${tot} obrażeń.`);if(e.hp<=0)return winWave()}
+await sleep(300);enemyTurn()}
+async function enemyTurn(){const e=B.e,dmg=Math.max(1,Math.round(e.dmg*(e.heavy?1.5:1)*(B.guard?.5:1))),T=e.aoe?alive():[alive().find(m=>m.id==e.tgt)||rnd(alive())];
+lunge($('#es'),26);await sleep(220);T.forEach(t=>{t.hp-=dmg;pop('m'+t.id,'-'+dmg,'d');flash($('#m'+t.id))});sfx('hit');shake(e.heavy?3:1);
+say(`${e.heavy?'💢 ':''}${e.name} zadaje ${dmg} DMG${e.aoe?' całej drużynie':' ('+T[0].name+')'}${B.guard?' mimo obrony':''}.`);upd();await sleep(450);
+T.filter(t=>t.hp<=0).forEach(t=>say(`☠️ ${t.name} poległ!`));
+if(!alive().length)return endBattle(false);B.guard=false;intend();B.busy=false;upd()}
+async function winWave(){const e=B.e,m=B.m;enemiesDefeated++;kills[e.name]=(kills[e.name]||0)+1;if(e.name=='Zombie')zombiesDefeated++;if(e.name=='Eleven')elevenDefeated++;
+sfx('win');$('#es .avatar').animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.2) rotate(40deg)'}],{duration:550,fill:'forwards'});say(`🏆 ${e.name} pokonany!`);await sleep(650);
+const g=m.gold*(e.boss?2:1)*(B.secret?2:1);B.tr+=m.tr;B.xp+=m.xp;B.gold+=g;trophies+=m.tr;gold+=g;
+if(e.drop&&Math.random()<.22){addDrop(e.drop.name);B.drops.push(e.drop.name);say('🎁 Drop: '+e.drop.name+'!')}
+const lv=addXP(m.xp);if(lv){B.party.forEach(p=>{p.maxHp+=lv;if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3))});say('⬆️ Nowy poziom! Drużyna odzyskuje 30% HP.')}
+saveGame();B.wave++;if(B.wave>=B.waves)return endBattle(true);
+banner('FALA '+(B.wave+1)+(B.wave==B.waves-1?': BOSS':''),'var(--y)');await sleep(1100);nextEnemy();drawBattle()}
+function endBattle(win){B.busy=true;let bonus=0;document.body.classList.remove('secret-mode');$('.nav').style.display='flex';
+if(win){wins++;curStreak++;bestStreak=Math.max(bestStreak,curStreak);bonus=B.m.gold+Math.min(curStreak,10)*2;gold+=bonus;B.gold+=bonus;sfx('win');banner('WYGRANA!','var(--g)');burst()}else{curStreak=0;const lost=Math.floor(gold*.05);gold-=lost;B.gold-=lost;sfx('lose');banner('PRZEGRANA','var(--r)')}
+saveGame();hud();
+$('#c').innerHTML=`<div class="card hero"><div class="big">${win?'🎉 Wygrana!':'💀 Porażka'}</div><p>Pokonane fale: ${B.wave}/${B.waves}</p><div class="stat">🏆 +${B.tr} &nbsp; 🧪 +${B.xp} XP &nbsp; 🪙 +${B.gold}</div>${win?`<small>Bonus za ukończenie i serię (${curStreak}): +${bonus} 🪙</small>`:'<small>Porażka kosztuje Cię 5% złota, reszta zdobyczy zostaje. Spróbuj z obroną i przedmiotami.</small>'}${B.drops.length?`<p>🎁 ${B.drops.join(', ')}</p>`:''}<button class="btn btn-green" onclick="${B.secret?"show('battle')":`startBattle('${B.mode}')`}">Jeszcze raz</button><button class="btn" onclick="show('battle')">Wybór trybu</button></div><div class="log" style="max-width:560px;margin:auto">${B.log.slice(-8).map(x=>'• '+x).join('<br>')}</div>`}
+
+/* ---------- zapis ---------- */
+function saveGame(){try{localStorage.setItem('schoolVsGamesSave',JSON.stringify({characters,team,missions:missions.map(m=>({id:m.id,completed:m.completed})),damageDealt,enemiesDefeated,zombiesDefeated,elevenDefeated,trophies,gold,wins,curStreak,bestStreak,playerLevel,playerXP,musicEnabled,sfxOn,dailyRewardDate,dailyStreak,inventory,kills}));localStorage.setItem('musicEnabled',String(musicEnabled))}catch(e){}}
+function loadGame(){let s=null;try{s=localStorage.getItem('schoolVsGamesSave');const m=localStorage.getItem('musicEnabled');if(m!==null)musicEnabled=m=='true'}catch(e){}
+if(!s)return;try{const d=JSON.parse(s),n=(v,f=0)=>Number(v)||f;
+if(Array.isArray(d.characters))characters=d.characters.map(c=>({...c,up:c.up||0}));
+team=(Array.isArray(d.team)?d.team.map(m=>typeof m=='object'?m.id:m):[]).filter(id=>characters.some(c=>c.id==id)).slice(0,MAX_TEAM);
+damageDealt=n(d.damageDealt);enemiesDefeated=n(d.enemiesDefeated);zombiesDefeated=n(d.zombiesDefeated);elevenDefeated=n(d.elevenDefeated);trophies=n(d.trophies);gold=n(d.gold);wins=n(d.wins);curStreak=n(d.curStreak);bestStreak=n(d.bestStreak);dailyStreak=n(d.dailyStreak);
+playerLevel=Math.max(1,Math.floor(n(d.playerLevel,1)));playerXP=Math.max(0,n(d.playerXP));
+while(playerXP>=xpNeeded()){playerXP-=xpNeeded();playerLevel++;characters.forEach(c=>{c.maxHp++;c.hp=c.maxHp})}
+if(typeof d.sfxOn=='boolean')sfxOn=d.sfxOn;dailyRewardDate=typeof d.dailyRewardDate=='string'?d.dailyRewardDate:'';
+if(d.kills&&typeof d.kills=='object')kills=d.kills;
+if(d.inventory&&typeof d.inventory=='object'&&!Array.isArray(d.inventory))Object.entries(d.inventory).forEach(([k,v])=>{v=Math.floor(Number(v));if(v>0)inventory[k]=v});
+if(Array.isArray(d.missions))d.missions.forEach(sm=>{const m=missions.find(x=>x.id==sm.id);if(m)m.completed=!!sm.completed})
+}catch(e){alert('Zapis gry jest uszkodzony. Możesz zacząć od nowa w Opcjach.')}}
+function resetGame(){if(!confirm('Czy na pewno chcesz zresetować CAŁĄ grę?\n\nTej operacji nie da się cofnąć!'))return;try{localStorage.removeItem('schoolVsGamesSave');localStorage.removeItem('musicEnabled')}catch(e){}location.reload()}
+
+loadGame();$('#bgm').volume=.4;
+$('.nav').innerHTML=NAV.map(([k,i,l])=>`<button data-k="${k}" onclick="show('${k}')"><span>${i}</span>${l}${k=='missions'?'<em id="bd"></em>':''}</button>`).join('');
+addEventListener('pointerdown',()=>{if(musicEnabled)$('#bgm').play().catch(()=>{})},{once:true});
+show('profile');
+</script></body></html>
