@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Karciana RPG</title>
+<style>
+/* =====================================================
+   1. ZMIENNE (kolory, czcionka)
+   ===================================================== */
+:root {
+  --bg: #07060f;
+  --panel: rgba(255,255,255,.06);
+  --line: rgba(255,255,255,.14);
+  --accent: #7c5cff;
+  --accent2: #00d4ff;
+  --gold: #ffd24a;
+  --danger: #ff4d6d;
+  --ok: #35f29a;
+  --font: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+/* =====================================================
+   2. BAZA STRONY I TŁO
+   ===================================================== */
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; padding: 20px 12px 60px;
+  color: #fff; font-family: var(--font); text-align: center;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(124,92,255,.35), transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(0,212,255,.25), transparent 50%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body::before {               /* animowane gwiazdy */
+  content: ""; position: fixed; inset: 0; z-index: -1; opacity: .55;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 90px 120px, #9cf, transparent),
+    radial-gradient(2px 2px at 160px 60px, #fff, transparent);
+  background-size: 200px 160px;
+  animation: starDrift 40s linear infinite;
+}
+h1, h2, h3 { text-shadow: 0 2px 12px rgba(124,92,255,.6); }
+.container { max-width: 1000px; margin: auto; }
+input[type="text"] {
+  padding: 12px 16px; border-radius: 12px; border: 2px solid var(--line);
+  background: rgba(0,0,0,.45); color: #fff; font-size: 16px; outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rgba(0,212,255,.5); }
+
+/* =====================================================
+   3. EKRANY
+   ===================================================== */
+.screen { display: none; }
+.active { display: block; animation: screenIn .45s ease both; }
+.start-panel {
+  max-width: 480px; margin: 12vh auto 0; padding: 36px 28px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+  backdrop-filter: blur(8px); box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+.game-title {
+  font-size: clamp(26px, 6vw, 40px); margin: 0 0 8px;
+  background: linear-gradient(90deg, var(--gold), #ff7ad9, var(--accent2), var(--gold));
+  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; animation: titleShine 6s linear infinite;
+}
+.subtitle { opacity: .8; margin-bottom: 22px; }
+#lobbyScreen .button { min-width: 210px; }
+#inventory, #team, #potionsList, #fusionList, #questList, #challengeList {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+}
+#indexList { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* =====================================================
+   4. PRZYCISKI
+   ===================================================== */
+.button, .start-btn {
+  padding: 12px 24px; margin: 8px; cursor: pointer; color: #fff; font: bold 15px var(--font);
+  background: linear-gradient(145deg, rgba(124,92,255,.45), rgba(0,212,255,.2));
+  border: 2px solid rgba(255,255,255,.25); border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.5); position: relative; overflow: hidden;
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+.button::after, .start-btn::after {   /* połysk przesuwający się po najechaniu */
+  content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+  transform: skewX(-20deg); transition: left .5s;
+}
+.button:hover::after, .start-btn:hover::after { left: 130%; }
+.button:hover, .start-btn:hover {
+  transform: translateY(-3px) scale(1.04); border-color: var(--accent2);
+  box-shadow: 0 0 20px rgba(0,212,255,.55);
+}
+.button:active, .start-btn:active { transform: scale(.95); }
+
+/* =====================================================
+   5. KARTY I RZADKOŚCI
+   ===================================================== */
+.card {
+  position: relative; width: 140px; padding: 12px; margin: 10px; display: inline-block;
+  background: linear-gradient(160deg, #1d1a30, #0f0e1a);
+  border: 2px solid #666; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 6px 16px rgba(0,0,0,.65);
+  transition: transform .25s ease, box-shadow .25s ease, filter .4s, opacity .4s;
+}
+.card:hover { transform: translateY(-6px) scale(1.05); cursor: pointer; }
+.card img { width: 100%; border-radius: 8px; }
+.card[data-rarity="Basic"]       { border-color: #4a4a4a; }
+.card[data-rarity="Rare"]        { border-color: #2bff00; box-shadow: 0 0 10px rgba(0,255,102,.3); }
+.card[data-rarity="Unprecedented"]{ border-color: #0f8a00; box-shadow: 0 0 10px rgba(0,255,102,.3); }
+.card[data-rarity="Epic"]        { border-color: #c400a0; box-shadow: 0 0 12px rgba(170,51,255,.45); }
+.card[data-rarity="Legendary"]   { border-color: #f7ff59; box-shadow: 0 0 15px rgba(255,215,0,.5); }
+.card[data-rarity="Mythic"]      { border-color: #ff0000; box-shadow: 0 0 15px rgba(255,0,0,.5); }
+.card[data-rarity="Eternal"]     { border-color: #0095ff; box-shadow: 0 0 15px rgba(51,170,255,.5); }
+.card[data-rarity="Exclusive"]   { border-color: #ff9100; box-shadow: 0 0 15px rgba(255,165,0,.5); }
+.card[data-rarity="Upgrade"]     { border: 3px solid #8b3600; animation: upgradeGlow 1.2s infinite alternate; }
+.card[data-rarity="Boss"]        { border: 3px solid #7a0062; animation: bossGlow 1.2s infinite alternate; }
+.card[data-rarity="Boss"]::after { content: "👑"; position: absolute; top: 5px; right: 8px; font-size: 18px; }
+.card[data-rarity="Legendary"]::before, .card[data-rarity="Mythic"]::before,
+.card[data-rarity="Eternal"]::before, .card[data-rarity="Exclusive"]::before {   /* holograficzny błysk */
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.25) 50%, transparent 60%);
+  background-size: 250% 100%; animation: holo 3.5s linear infinite;
+}
+
+/* =====================================================
+   6. WALKA
+   ===================================================== */
+.battleArea { display: flex; justify-content: space-around; align-items: flex-start; gap: 16px; margin-top: 24px; }
+#playerSide, #enemySide { display: flex; flex-wrap: wrap; justify-content: center; flex: 1; }
+#battleLog { min-height: 30px; white-space: pre-line; text-shadow: 0 0 10px var(--gold); }
+.hp-bar-bg { width: 100%; height: 14px; background: #222; border-radius: 10px; overflow: hidden; border: 1px solid #555; margin-top: 6px; }
+.hp-bar { height: 100%; width: 100%; background: var(--ok); border-radius: 10px; transition: width .35s ease, background .3s; }
+.hp-bar.low { background: linear-gradient(90deg, #ff2a2a, #ff7a2a); animation: pulse .6s infinite alternate; }
+.hp-text { display: block; opacity: .85; margin-top: 3px; }
+.skill {
+  display: inline-block; margin-top: 6px; padding: 2px 8px; font-size: 11px; font-weight: bold;
+  background: rgba(124,92,255,.35); border: 1px solid var(--accent); border-radius: 20px;
+}
+.card.dead      { filter: grayscale(1) brightness(.5); opacity: .45; transform: scale(.92) rotate(-4deg); pointer-events: none; }
+.card.shielded  { outline: 3px solid rgba(0,212,255,.7); outline-offset: 2px; }
+.card.frozen    { filter: saturate(.6) hue-rotate(160deg) brightness(1.2); box-shadow: 0 0 22px #7fe3ff; }
+.card.burning   { animation: burn .35s infinite alternate; }
+.attack { animation: lunge .28s ease; }
+.hit    { animation: hitFlash .25s; }
+.shake  { animation: shake .35s; }
+
+/* efekty latające nad polem walki */
+#fxLayer { position: fixed; inset: 0; pointer-events: none; z-index: 10000; overflow: hidden; }
+.floatDmg {
+  position: absolute; font: bold 22px var(--font); text-shadow: 0 2px 6px #000;
+  animation: floatUp .9s ease-out forwards;
+}
+.floatDmg.big { font-size: 34px; }
+.fxEmoji { position: absolute; font-size: 22px; animation: burst .7s ease-out forwards; }
+
+/* =====================================================
+   7. OTWIERANIE PACZKI
+   ===================================================== */
+#caseOpening {
+  position: fixed; inset: 0; z-index: 9999; display: flex; justify-content: center; align-items: center;
+  background: radial-gradient(circle, rgba(40,25,80,.95), rgba(0,0,0,.95));
+}
+#caseStage { width: 920px; max-width: 96vw; text-align: center; }
+#caseTitle { margin: 0 0 16px; letter-spacing: 1px; animation: pulse 1s infinite alternate; }
+#caseViewport {
+  position: relative; height: 250px; overflow: hidden; background: #0e0c1c;
+  border: 3px solid var(--gold); border-radius: 16px; box-shadow: 0 0 40px rgba(255,210,74,.35), inset 0 0 30px #000;
+}
+#caseViewport::before {                /* wygaszone brzegi paska */
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg, #0e0c1c 0, transparent 18%, transparent 82%, #0e0c1c 100%);
+}
+#caseViewport::after {                 /* wskaźnik pośrodku */
+  content: ""; position: absolute; left: 50%; top: 0; width: 4px; height: 100%; z-index: 4;
+  background: linear-gradient(var(--gold), #ff3b3b, var(--gold)); transform: translateX(-2px);
+  box-shadow: 0 0 14px #ff3b3b, 0 0 30px var(--gold);
+}
+#caseRoll { display: flex; align-items: center; gap: 10px; height: 100%; padding-left: 10px; will-change: transform; }
+.caseCard {
+  flex: 0 0 170px; padding: 8px; border-radius: 12px; background: #1b1830;
+  border: 3px solid var(--rc, #777); box-shadow: 0 0 10px var(--rc, #777);
+  transition: transform .15s, opacity .5s, filter .5s;
+}
+.caseCard img { width: 100%; height: 150px; object-fit: contain; border-radius: 8px; }
+.caseCard div { margin-top: 4px; font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caseCard.center { transform: scale(1.1); }
+#caseRoll.done .caseCard:not(.winner) { opacity: .25; filter: grayscale(.8); }
+.caseCard.winner { transform: scale(1.18); animation: winnerGlow .9s infinite alternate; }
+#caseResult { min-height: 130px; margin-top: 22px; }
+#caseResult .resName { font-size: clamp(28px, 6vw, 44px); font-weight: bold; animation: resultIn .6s cubic-bezier(.2,1.6,.4,1) both; }
+#caseResult .resSub { margin-top: 6px; opacity: .9; animation: resultIn .6s .15s both; }
+
+/* =====================================================
+   8. ANIMACJE (@keyframes)
+   ===================================================== */
+@keyframes screenIn   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes starDrift  { to { background-position: 200px 160px; } }
+@keyframes titleShine { to { background-position: 300% 0; } }
+@keyframes holo       { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@keyframes pulse      { to { filter: brightness(1.5); } }
+@keyframes winnerGlow { from { box-shadow: 0 0 14px var(--rc); } to { box-shadow: 0 0 50px var(--rc), 0 0 90px var(--rc); } }
+@keyframes resultIn   { from { opacity: 0; transform: translateY(20px) scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes upgradeGlow{ from { box-shadow: 0 0 6px #8b3600; } to { box-shadow: 0 0 26px orange; } }
+@keyframes bossGlow   { from { box-shadow: 0 0 6px purple; }  to { box-shadow: 0 0 26px violet; } }
+@keyframes lunge      { 50% { transform: translateX(calc(var(--dir, 1) * 22px)) scale(1.12); } }
+@keyframes hitFlash   { 0% { filter: brightness(3) saturate(2); transform: translateX(-4px); } 100% { filter: none; } }
+@keyframes shake      { 20%,60% { transform: translateX(-7px); } 40%,80% { transform: translateX(7px); } }
+@keyframes burn       { to { box-shadow: 0 0 24px #ff6a00; } }
+@keyframes floatUp    { to { transform: translateY(-70px); opacity: 0; } }
+@keyframes burst      { to { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } }
+
+/* =====================================================
+   9. TELEFONY
+   ===================================================== */
+@media (max-width: 600px) {
+  .card { width: 110px; font-size: 12px; }
+  .battleArea { flex-direction: column; align-items: center; }
+  .button { width: 90%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ✅ OTWIERANIE PACZKI -->
+<div id="caseOpening" style="display:none;">
+  <div id="caseStage">
+    <h2 id="caseTitle">🎁 Otwieranie paczki...</h2>
+    <div id="caseViewport"><div id="caseRoll"></div></div>
+    <div id="caseResult"></div>
+  </div>
+</div>
+
+<div id="createScreen" class="screen active">
+  <div class="start-panel">
+
+    <h1 class="game-title">🎴 KARCIANA RPG 🎴</h1>
+    <p class="subtitle">Stwórz swojego bohatera i rozpocznij przygodę</p>
+
+    <input
+      type="text"
+      id="playerName"
+      placeholder="Wpisz nazwę użytkownika"
+      maxlength="20"
+    >
+
+    <button class="start-btn" onclick="clickSound(); createPlayer()">
+      ⚔ Rozpocznij Grę
+    </button>
+
+  </div>
+</div>
+
+<!-- ✅ LOBBY -->
+<div id="lobbyScreen" class="screen">
+  <h2>Witaj, <span id="nameDisplay"></span>!</h2>
+  <p>🪙 <span id="coinsDisplay"></span></p>
+
+  <button class="button" onclick="clickSound(); goInventory()">Ekwipunek</button>  
+  <button class="button" onclick="clickSound(); switchScreen('lobbyScreen', 'upgradeScreen')">🔧 Ulepszenie</button>
+  <button class="button" onclick="clickSound(); enterPotions()">🧪 Mikstury</button>
+  <button class="button" onclick="clickSound(); enterShop()">Sklep</button>
+  <button class="button" onclick="clickSound(); enterFusion()">⚗️ Fuzje</button>
+  <button class="button" onclick="clickSound(); enterQuests()">🟠 Questy</button>
+  <button class="button" onclick="clickSound(); enterBattle()">⚔ Pojedynek</button>
+  <button class="button" onclick="enterMonsterVsHuman()">👹 Potwór VS Człowiek</button>
+  <button class="button" style="border-color:purple;" onclick="clickSound(); enterBossBattle()">👑 Boss Fight</button>
+  <button class="button" onclick="clickSound(); enterChallenges()">⏰ Wyzwania</button>
+  <button class="button" onclick="clickSound(); enterSettings()">⚙ Ustawienia</button>
+</div>
+
+<!-- ✅ EKWIPUNEK -->
+<div id="inventoryScreen" class="screen">
+  <h2>Twoje karty</h2>
+  
+  <div class="container">
+    <div id="inventory"></div>
+  </div>
+
+  <h3>Twoja drużyna (max 3)</h3>
+  <div id="team"></div>
+
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<div id="upgradeScreen" class="screen">
+
+  <h2 style="text-align:center;">
+    Ulepszenie
+  </h2>
+  
+  <div style="text-align:center; margin-top:40px;">
+
+    <h3>📖 Manga Caine</h3>
+
+    <p>Potrzebujesz:</p>
+    <p>🔹 <b>10× Caine</b></p>
+
+    <button class="button" onclick="clickSound(); upgradeCaine()">
+      ⬆️ Ulepsz
+    </button>
+	
+    <h3>📖 Manga Pirate Clark</h3>
+
+    <p>Potrzebujesz:</p>
+    <p>🔹 <b>10× Pirate Clark</b></p>
+
+    <button class="button" onclick="clickSound(); upgradePirateClark()">
+      ⬆️ Ulepsz
+    </button>
+
+  </div>
+
+  <div style="
+    position:absolute;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+  ">
+  
+    <button class="button" onclick="clickSound(); backToLobby()">
+      Powrót
+    </button>
+  </div>
+
+</div>
+
+<!-- ✅ MIKSTURY -->
+<div id="potionsScreen" class="screen">
+  <h2>🧪 Twoje mikstury</h2>
+  <div id="potionsList"></div>
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<!-- ✅ FUZJE -->
+<div id="fusionScreen" class="screen">
+  <h2>⚗️ Fuzje Kart</h2>
+  <p>Połącz odpowiednie postacie, aby stworzyć nowe!</p>
+  <div id="fusionList"></div>
+
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<div id="questScreen" class="screen">
+  <h2>🟠 Zadania (Questy)</h2>
+  <div id="questList"></div>
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<div id="settingsScreen" class="screen">
+  <h2>Ustawienia</h2>
+
+  <button class="button" onclick="clickSound(); resetGame()" style="background:#550000; border-color:red;">
+    🔥 RESETUJ CAŁĄ GRĘ
+  </button>
+
+  <p style="color:#ff5555; max-width:400px; margin:auto;">
+    Uwaga! Reset usuwa wszystkie karty, drużynę, monety i postać.  
+    Tego nie da się cofnąć!
+  </p>
+  
+  <div id="musicControls">
+    <button class="button" onclick="clickSound(); toggleMusic()">🎵 Play / Pause</button>
+
+    <button class="button" onclick="clickSound(); skipSong()">
+      ⏭️ Skip
+    </button>
+
+    <input
+      type="range"
+      min="0"
+      max="1"
+      step="0.01"
+      value="0.5"
+      onchange="changeMusicVolume(this.value)"
+    >
+</div>
+
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<!-- ✅ SKLEP -->
+<div id="shopScreen" class="screen">
+  <h2>🛒 Sklep</h2>
+  
+  <div style="margin-bottom:20px;">
+  <p>🎁 <b>Starter Pack</b> – 25 🪙</p>
+  <p><small>Basic: 60%, Rare: 28%, Unprecedented: 10%, Epic: 2%</small></p>
+  <button class="button" style="background:#446622;" onclick="clickSound(); buyStarterPack()">Kup Starter Pack</button>
+</div>
+
+  <div style="margin-bottom:20px;">
+    <p>💼 <b>Zwykła Paczka</b> – 105 🪙</p>
+    <p><small>54% Basic, 26% Rare, 15% Epic, 4% Legendary, 0.9% Mythic, 0.1% Eternal</small></p>
+    <button class="button" onclick="clickSound(); buyPack()">Kup zwykłą paczkę</button>
+  </div>
+
+  <div style="margin-bottom:20px;">
+    <p>🌟 <b>Super Pack</b> – 320 🪙</p>
+    <p><small>50% Rare, 30% Epic, 15% Legendary, 4.5% Mythic, 0.5% Eternal</small></p>
+    <button class="button" style="background:#224466;" onclick="clickSound(); buySuperPack()">Kup Super Pack</button>
+  </div>
+
+<h2>🧪 Mikstury</h2>
+
+<div style="margin-bottom:20px;">
+  <p>☠️ <b>Potion Śmierci</b></p>
+  <p><small>Zabija 1 przeciwnika</small></p>
+  <button class="button" onclick="clickSound(); buyPotion('death', 5000)">Kup za 5000 🪙</button>
+</div>
+
+<div style="margin-bottom:20px;">
+  <p>❤️ <b>Potion Życia</b></p>
+  <p><small>Ulecza drużynę o 30% HP</small></p>
+  <button class="button" onclick="clickSound(); buyPotion('heal', 250)">Kup za 250 🪙</button>
+</div>
+
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<!-- ✅ POJEDYNEK -->
+<div id="battleScreen" class="screen">
+  <h2>⚔ Pojedynek ⚔</h2>
+  <div class="battleArea">
+    <div id="playerSide"></div>
+    <div id="battlePotions"></div>
+    <div id="enemySide"></div>
+  </div>
+  <h3 id="battleLog"></h3>
+</div>
+
+<div id="challengeScreen" class="screen">
+  <h2>⏰ Wyzwania</h2>
+  <p id="challengeTimer"></p>
+  <div id="challengeList"></div>
+
+  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
+</div>
+
+<audio id="bossSound"></audio>
+<audio id="bgMusic" loop>
+  <source src="music1.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+/* =====================================================
+   DANE GRACZA
+   ===================================================== */
+let player = {
+  name: "",
+  coins: 0,
+  cards: [],
+  team: [],
+  potions: {
+    death: 0,
+    heal: 0
+  }
+};
+
+/* =====================================================
+   BAZA KART
+   ===================================================== */
+const allCards = [
+
+{ 
+  name: "Pillager Movie", 
+  hp: 26, 
+  damage: 5, 
+  speed: 1.0, 
+  super: null, 
+  img: "Pillager Movie.png", 
+  rarity: "Basic" 
+},
+
+  { name: "Adrian", hp: 20, damage: 4, speed: 0.2, img: "humanAdrian.png", rarity: "Basic", type: "human" },
+  { name: "Dejmcent", hp: 24, damage: 6, speed: 0.3, img: "humanDejmcent.png", rarity: "Legendary", type: "human" },
+  { name: "Karol", hp: 18, damage: 6, speed: 0.2, img: "humanKarol.png", rarity: "Basic", type: "human" },
+  { name: "Milena", hp: 16, damage: 8, speed: 0.1, img: "humanMilena.png", rarity: "Epic", type: "human" },
+  { name: "Nastia", hp: 20, damage: 5, speed: 0.15, img: "humanNastia.png", rarity: "Rare", type: "human" },
+  { name: "Natalka", hp: 20, damage: 8, speed: 0.12, img: "humanNatalka.png", rarity: "Rare", type: "human" },
+  { name: "Oliwier", hp: 22, damage: 5, speed: 0.2, img: "humanOliwier.png", rarity: "Epic", type: "human" },
+  
+  
+  
+  { name: "Acronix", hp: 13, damage: 2, speed: 0.5, super: null, img: "Acronix.png", rarity: "Basic" },
+  { name: "Alex", hp: 20, damage: 1, speed: 0.55, super: null, img: "Alex.png", rarity: "Basic" },
+  { name: "Allay", hp: 10, damage: 1, speed: 0.3, super: null, img: "Allay.gif", rarity: "Basic" },
+  { name: "Bee", hp: 5, damage: 1, speed: 0.5, super: null, img: "Bee.png", rarity: "Basic" },
+  { name: "Chicken Jockey", hp: 24, damage: 4, speed: 0.9, super: null, img: "Chicken Jockey.png", rarity: "Basic" },
+  { name: "Freddy", hp: 30, damage: 6, speed: 1.3, super: null, img: "Freddy.png", rarity: "Basic" },
+  { name: "Frog", hp: 4, damage: 8, speed: 0.8, super: null, img: "Frog.gif", rarity: "Basic" },
+  { name: "King", hp: 16, damage: 3, speed: 1.7, super: "AOE", img: "King.png", rarity: "Basic" },
+  { name: "Luz", hp: 10, damage: 1, speed: 0.5, super: null, img: "Luz.png", rarity: "Basic" },
+  { name: "Ocelot", hp: 8, damage: 2, speed: 0.26, super: null, img: "Ocelot.png", rarity: "Basic" },
+  { name: "Pink Sheep", hp: 10, damage: 3, speed: 0.9, super: null, img: "Pink Sheep.png", rarity: "Basic" },
+  { name: "Poppy", hp: 25, damage: 4, speed: 1.0, super: null, img: "Poppy.png", rarity: "Basic" },
+  { name: "Posuch", hp: 20, damage: 3, speed: 0.95, super: null, img: "Posuch.png", rarity: "Basic" },
+  { name: "Skeleton", hp: 20, damage: 5, speed: 1.0, super: null, img: "Skeleton.png", rarity: "Basic" },
+  { name: "Snow Golem", hp: 4, damage: 1, speed: 0.7, super: null, img: "Snow Golem.png", rarity: "Basic" },
+  { name: "Spike", hp: 20, damage: 5, speed: 1.0, super: "Splash", img: "Spike.png", rarity: "Basic" },
+  { name: "Steve", hp: 20, damage: 8, speed: 0.64, super: null, img: "Steve.png", rarity: "Basic" },
+  { name: "Toy Bonnie", hp: 19, damage: 5, speed: 0.8, super: "AOE", img: "Toy Bonnie.png", rarity: "Basic" },
+  { name: "Vanessa", hp: 10, damage: 2, speed: 0.4, super: null, img: "Vanessa.png", rarity: "Basic" },
+  { name: "Wooly", hp: 12, damage: 2, speed: 0.75, super: null, img: "Wooly.png", rarity: "Basic" },
+
+
+
+  { name: "Arctic Fox", hp: 18, damage: 4, speed: 1.0, super: null, img: "Arctic Fox.png", rarity: "Rare" },
+  { name: "Baby Zombie", hp: 20, damage: 3, speed: 0.5, super: null, img: "Baby Zombie.gif", rarity: "Rare" },
+  { name: "Balloon Boy", hp: 20, damage: 8, speed: 1.65, super: "Splash", img: "Balloon Boy.png", rarity: "Rare" },
+  { name: "Bat", hp: 6, damage: 1, speed: 0.15, super: null, img: "Bat.gif", rarity: "Rare" },
+  { name: "Bat Man", hp: 30, damage: 7, speed: 0.9, super: null, img: "Bat Man.png", rarity: "Rare" },
+  { name: "Blaze", hp: 20, damage: 8, speed: 1.0, super: "Splash", img: "Blaze.gif", rarity: "Rare" },
+  { name: "Bonnie", hp: 30, damage: 6, speed: 1.0, super: "AOE", img: "Bonnie.png", rarity: "Rare" },
+  { name: "Chica", hp: 30, damage: 9, speed: 2.0, super: "Splash", img: "Chica.png", rarity: "Rare" },
+  { name: "Gus", hp: 12, damage: 6, speed: 1.2, super: "Splash", img: "Gus.png", rarity: "Rare" },
+  { name: "Helpy", hp: 28, damage: 4, speed: 1.0, super: "AOE", img: "Helpy.gif", rarity: "Rare" },
+  { name: "Husk", hp: 12, damage: 6, speed: 1.2, super: "Splash", img: "Husk.png", rarity: "Rare" },
+  { name: "Jax", hp: 12, damage: 8, speed: 0.8, super: "Splash", img: "Jax.png", rarity: "Rare" },
+  { name: "Maisie", hp: 12, damage: 20, speed: 1.3, super: "Splash", img: "Maisie.png", rarity: "Rare" },
+  { name: "Mico", hp: 14, damage: 6, speed: 0.72, super: null, img: "Mico.png", rarity: "Rare" },
+  { name: "Panda", hp: 30, damage: 2, speed: 0.81, super: null, img: "Panda.png", rarity: "Rare" },
+  { name: "Piglin Brutal", hp: 20, damage: 9, speed: 0.9, super: null, img: "Piglin Brutal.png", rarity: "Rare" },
+  { name: "Slime", hp: 16, damage: 4, speed: 0.8, super: null, img: "Slime.png", rarity: "Rare" },
+  { name: "Spider Jockey", hp: 36, damage: 9, speed: 1.1, super: null, img: "Spider Jockey.png", rarity: "Rare" },
+  { name: "Spider Man", hp: 10, damage: 8, speed: 0.84, super: null, img: "Spider Man.png", rarity: "Rare" },
+  { name: "SpongeBob", hp: 9, damage: 4, speed: 0.3, super: null, img: "SpongeBob.png", rarity: "Rare" },
+  { name: "Tv Man", hp: 20, damage: 5, speed: 0.8, super: "AOE", img: "Tv Man.png", rarity: "Rare" },
+  { name: "Vaggie", hp: 22, damage: 8, speed: 1.5, super: null, img: "Vaggie.png", rarity: "Rare" },
+  { name: "Wither Skeleton", hp: 21, damage: 5, speed: 0.75, super: null, img: "Wither Skeleton.png", rarity: "Rare" },
+  { name: "Wonder Woman", hp: 25, damage: 6, speed: 0.9, super: null, img: "Wonder Woman.png", rarity: "Rare" },
+  
+  
+  
+  { name: "Andy", hp: 15, damage: 9, speed: 0.6, super: null, img: "Andy.png", rarity: "Unprecedented" },
+  { name: "Animatronics Cupcake", hp: 8, damage: 12, speed: 0.5, super: "Splash", img: "Animatronics Cupcake.png", rarity: "Unprecedented" },
+  { name: "Ballora", hp: 32, damage: 5, speed: 0.6, super: null, img: "Ballora.png", rarity: "Unprecedented" },
+  { name: "Nautilus", hp: 26, damage: 4, speed: 0.6, super: null, img: "Nautilus.gif", rarity: "Unprecedented" },
+  { name: "Samukai", hp: 10, damage: 16, speed: 0.4, super: null, img: "Samukai.png", rarity: "Unprecedented" },
+  { name: "Shelly", hp: 18, damage: 9, speed: 0.3, super: null, img: "Shelly.png", rarity: "Unprecedented" },
+  { name: "Zombie", hp: 20, damage: 6, speed: 0.8, super: null, img: "Zombie.png", rarity: "Unprecedented" },
+  
+  
+  
+  { name: "Afton", hp: 20, damage: 9, speed: 0.7, super: null, img: "Afton.png", rarity: "Epic" },
+  { name: "Arin", hp: 10, damage: 36, speed: 1.0, super: "Splash", img: "Arin.png", rarity: "Epic" },
+  { name: "Caine", hp: 18, damage: 6, speed: 0.7, super: null, img: "Caine.png", rarity: "Epic" },
+  { name: "Creeper", hp: 20, damage: 40, speed: 1.5, super: "Splash", img: "Creeper.png", rarity: "Epic" },
+  { name: "Demogorgon", hp: 30, damage: 6, speed: 1.0, super: "AOE", img: "Demogorgon.png", rarity: "Epic" },
+  { name: "Doey", hp: 42, damage: 8, speed: 1.5, super: "Splash", img: "Doey.png", rarity: "Epic" },
+  { name: "Drawing Dog Day", hp: 15, damage: 8, speed: 0.46, super: null, img: "Drawing Dog Day.png", rarity: "Epic" },
+  { name: "Enderman", hp: 40, damage: 3, speed: 1.0, super: null, img: "Enderman.gif", rarity: "Epic" },
+  { name: "Foxy", hp: 30, damage: 7, speed: 0.7, super: null, img: "Foxy.png", rarity: "Epic" },
+  { name: "Han Solo", hp: 20, damage: 8, speed: 0.8, super: null, img: "Han Solo.png", rarity: "Epic" },
+  { name: "Hydreigon", hp: 30, damage: 3, speed: 0.8, super: "AOE", img: "Hydreigon.png", rarity: "Epic" },
+  { name: "Lara Croft", hp: 12, damage: 8, speed: 0.3, super: null, img: "Lara Croft.png", rarity: "Epic" },
+  { name: "Leon", hp: 18, damage: 6, speed: 1.2, super: null, img: "Leon.png", rarity: "Epic" },
+  { name: "Majka", hp: 12, damage: 8, speed: 0.1, img: "Majka.png", rarity: "Epic" },
+  { name: "Nightmare Chica", hp: 45, damage: 18, speed: 3.0, super: "Splash", img: "Nightmare Chica.png", rarity: "Epic" },
+  { name: "Pikachu", hp: 8, damage: 17, speed: 0.4, super: "Splash", img: "Pikachu.png", rarity: "Epic" },
+  { name: "Sonic", hp: 14, damage: 7, speed: 0.3, super: null, img: "Sonic.png", rarity: "Epic" },
+  { name: "Springtrap", hp: 40, damage: 7, speed: 1.0, super: null, img: "Springtrap.png", rarity: "Epic" },
+  { name: "Superman", hp: 20, damage: 12, speed: 0.91, super: null, img: "Superman.png", rarity: "Epic" },
+  { name: "The Knocer", hp: 20, damage: 12, speed: 0.85, super: null, img: "The Knocer.png", rarity: "Epic" },
+  { name: "Titan Luz", hp: 20, damage: 8, speed: 0.7, super: null, img: "Titan Luz.png", rarity: "Epic" },
+
+
+
+  { name: "Alastor", hp: 60, damage: 12, speed: 1.0, super: null, img: "Alastor.png", rarity: "Legendary" },
+  { name: "Anomaly", hp: 50, damage: 2, speed: 0.3, super: "AOE", img: "Anomaly.png", rarity: "Legendary" },
+  { name: "Aquaman", hp: 50, damage: 8, speed: 0.7, super: null, img: "Aquaman.png", rarity: "Legendary" },
+  { name: "Blastling Enderman", hp: 40, damage: 12, speed: 0.75, super: null, img: "Blastling.png", rarity: "Legendary" },
+  { name: "Carton Bunny", hp: 30, damage: 6, speed: 0.9, super: null, img: "Carton Bunny.png", rarity: "Legendary" },
+  { name: "Colton Anomaly", hp: 50, damage: 14, speed: 1.0, super: null, img: "Colton Anomaly.png", rarity: "Legendary" },
+  { name: "Cube Seek", hp: 40, damage: 9, speed: 0.5, super: null, img: "Cube Seek.gif", rarity: "Legendary" },
+  { name: "Cyborg", hp: 68, damage: 9, speed: 0.4, super: null, img: "Cyborg.png", rarity: "Legendary" },
+  { name: "Darth Vader", hp: 25, damage: 10, speed: 0.85, super: null, img: "Darth Vader.png", rarity: "Legendary" },
+  { name: "Eleven", hp: 20, damage: 10, speed: 0.7, super: "AOE", img: "Eleven.png", rarity: "Legendary" },
+  { name: "Figure", hp: 70, damage: 12, speed: 0.75, super: "Splash", img: "Figure.gif", rarity: "Legendary" },
+  { name: "Guardian", hp: 30, damage: 0.5, speed: 0.05, super: null, img: "Guardian.gif", rarity: "Legendary" },
+  { name: "Huggy Wuggy", hp: 50, damage: 11, speed: 0.8, super: null, img: "Huggy Wuggy.png", rarity: "Legendary" },
+  { name: "Jackie", hp: 45, damage: 18, speed: 1.2, super: "Splash", img: "Jackie.png", rarity: "Legendary" },
+  { name: "Kissy Missy", hp: 50, damage: 9, speed: 1.0, super: null, img: "Kissy Missy.png", rarity: "Legendary" },
+  { name: "Large Astro TV Man", hp: 32, damage: 8, speed: 0.6, super: "AOE", img: "Large Astro TV Man.png", rarity: "Legendary" },
+  { name: "Master Chief", hp: 40, damage: 7, speed: 0.4, super: null, img: "Master Chief.png", rarity: "Legendary" },
+  { name: "Mimicer", hp: 50, damage: 14, speed: 1.0, super: null, img: "Mimicer.png", rarity: "Legendary" },
+  { name: "Redstone Monstrosity", hp: 70, damage: 24, speed: 1.5, super: "Splash", img: "Redstone Monstrosity.png", rarity: "Legendary" },
+  { name: "Shadow", hp: 16, damage: 5, speed: 0.2, super: null, img: "Shadow.png", rarity: "Legendary" },
+  { name: "Steve Mimic", hp: 20, damage: 6, speed: 0.2, super: null, img: "Steve Mimic.png", rarity: "Legendary" },
+  { name: "Vox", hp: 60, damage: 7, speed: 0.75, super: "AOE", img: "Vox.png", rarity: "Legendary" },
+
+
+
+  { name: "Cat Nap", hp: 45, damage: 10, speed: 1.0, super: null, img: "Cat Nap.png", rarity: "Mythic" },
+  { name: "DJ Vox", hp: 67, damage: 8, speed: 0.6, super: "AOE", img: "DJ Vox.png", rarity: "Mythic" },
+  { name: "Elder Guardian", hp: 45, damage: 0.75, speed: 0.05, super: null, img: "Elder Guardian.png", rarity: "Mythic" },
+  { name: "Flash", hp: 22, damage: 6, speed: 0.2, super: null, img: "Flash.png", rarity: "Mythic" },
+  { name: "Green Lanter", hp: 30, damage: 12, speed: 0.6, super: "AOE", img: "Green Lanter.png", rarity: "Mythic" },
+  { name: "Nightmare Bonnie", hp: 45, damage: 12, speed: 0.24, super: null, img: "Nightmare Bonnie.png", rarity: "Mythic" },
+  { name: "Nightmare Huggy Wuggy", hp: 45, damage: 9, speed: 0.3, super: null, img: "Nightmare Huggy Wuggy.png", rarity: "Mythic" },
+  { name: "Pirate Clark", hp: 62, damage: 17, speed: 0.8, super: null, img: "Pirate Clark.png", rarity: "Mythic" },
+  { name: "R2 D2", hp: 46, damage: 1, speed: 0.12, super: "AOE", img: "R2 D2.png", rarity: "Mythic" },
+  { name: "Siren Head", hp: 60, damage: 3, speed: 0.2, super: "AOE", img: "Siren Head.png", rarity: "Mythic" },
+  { name: "t4fcsea", hp: 12, damage: 7, speed: 0.02, img: "t4fcsea.png", rarity: "Mythic" },
+  { name: "The Man From The Shadow", hp: 40, damage: 20, speed: 1.0, super: null, img: "The Man From The Shadow.png", rarity: "Mythic" },
+  { name: "Walfas", hp: 60, damage: 7, speed: 0.4, super: null, img: "Walfas.png", rarity: "Mythic" },
+  { name: "Warden", hp: 50, damage: 18, speed: 1.1, super: "Splash", img: "Warden.png", rarity: "Mythic" },
+  { name: "Withered Bonnie", hp: 22, damage: 3, speed: 0.1, super: null, img: "Withered Bonnie.png", rarity: "Mythic" },
+  { name: "Zestial", hp: 60, damage: 15, speed: 1.0, super: null, img: "Zestial.png", rarity: "Mythic" },
+  
+  
+  
+  { name: "Ancient Guardian", hp: 60, damage: 1, speed: 0.05, super: null, img: "Ancient Guardian.png", rarity: "Eternal" },
+  { name: "Burntrap", hp: 60, damage: 18, speed: 0.5, super: "Splash", img: "Burntrap.png", rarity: "Eternal" },
+  { name: "H4CK3R", hp: 10, damage: 8, speed: 0.05, super: "AOE", img: "H4CK3R.png", rarity: "Eternal" },
+  { name: "Mimic", hp: 30, damage: 18, speed: 0.6, super: null, img: "Mimic.png", rarity: "Eternal" },
+  { name: "Lily", hp: 65, damage: 12, speed: 0.3, super: null, img: "Lily.png", rarity: "Eternal" },
+  { name: "Thanos", hp: 46, damage: 26, speed: 0.8, super: "Splash", img: "Thanos.png", rarity: "Eternal" },
+  { name: "The Deer", hp: 50, damage: 10, speed: 0.6, super: null, img: "The Deer.png", rarity: "Eternal" },
+  { name: "Shadow Bonnie", hp: 36, damage: 5, speed: 0.1, super: "AOE", img: "Shadow Bonnie.png", rarity: "Eternal" },
+
+
+
+  { name: "Bad Blue Jax", hp: 40, damage: 12, speed: 0.7, super: "Splash", img: "Bad Blue Jax.png", rarity: "Exclusive" },
+  { name: "Bekin", hp: 14, damage: 4, speed: 0.9, super: null, img: "Bekin.png", rarity: "Exclusive" },
+  { name: "Dark Dimon", hp: 62, damage: 17, speed: 0.75, super: null, img: "Dark Dimon.png", rarity: "Exclusive" },
+  { name: "Ender Steve", hp: 36, damage: 18, speed: 0.8, super: null, img: "Ender Steve.png", rarity: "Exclusive" },
+  { name: "Permaton", hp: 40, damage: 18, speed: 1.8, super: null, img: "Permaton.png", rarity: "Exclusive" },
+  { name: "Shadow Jeff", hp: 90, damage: 1, speed: 0.15, super: null, img: "Shadow Jeff.png", rarity: "Exclusive" },
+  { name: "Zombox", hp: 40, damage: 6, speed: 0.42, super: "AOE", img: "Zombox.png", rarity: "Exclusive" },
+  { name: "Zombspri", hp: 24, damage: 7, speed: 0.82, super: null, img: "Zombspri.png", rarity: "Exclusive" },
+  { name: "Zomchi", hp: 30, damage: 12, speed: 0.9, super: "Splash", img: "Zomchi.png", rarity: "Exclusive" },
+ 
+ 
+ 
+  { name: "Manga Caine", hp: 36, damage: 12, speed: 0.7, super: null, img: "Manga Caine.png", rarity: "Upgrade" },
+  { name: "Manga Pirate Clark", hp: 124, damage: 34, speed: 0.8, super: null, img: "Manga Pirate Clark.png", rarity: "Upgrade" },
+
+
+
+  { name: "Jeff The Killer", hp: 76, damage: 8, speed: 0.14, super: null, img: "Jeff The Killer.png", rarity: "Boss" },
+  { name: "Natro Killer", hp: 76, damage: 15, speed: 0.35, super: null, img: "Natro Killer.png", rarity: "Boss" },
+  { name: "Nightmare Marionette", hp: 120, damage: 9, speed: 0.2, super: "AOE", img: "Nightmare Marionette.png", rarity: "Boss" },
+  { name: "Sonic Exe Sticker", hp: 84, damage: 5, speed: 0.05, super: null, img: "Sonic Exe Sticker.png", rarity: "Boss" },
+  { name: "Ticci Toby", hp: 76, damage: 13, speed: 0.36, super: null, img: "Ticci Toby.png", rarity: "Boss" }
+];
+
+/* =====================================================
+   FUZJE I WYZWANIA (dane)
+   ===================================================== */
+const fusions = [
+  {
+    id: 1,
+    base1: "Vox",
+    base2: "Zombie",
+    result: { name: "Zombox", hp: 80, damage: 4, speed: 0.2, super: "AOE", img: "Zombox.png", rarity: "Exclusive" }
+  },
+  {
+    id: 2,
+    base1: "Bee",
+    base2: "King",
+    result: { name: "Bekin", hp: 21, damage: 2, speed: 1.2, super: "AOE", img: "Bekin.png", rarity: "Exclusive" }
+  },
+  {
+    id: 3,
+    base1: "Baby Zombie",
+    base2: "Afton",
+    result: { name: "Zombspri", hp: 40, damage: 6, speed: 0.2, super: null, img: "Zombspri.png", rarity: "Exclusive" }
+  },
+  {
+    id: 4,
+    base1: "Afton",
+    base2: "Superman",
+    result: { name: "Permaton", hp: 40, damage: 3, speed: 0.21, super: null, img: "Permaton.png", rarity: "Exclusive" },
+  },
+  {
+    id: 5,
+    base1: "Baby Zombie",
+    base2: "Chica",
+    result: { name: "Zomchi", hp: 40, damage: 6, speed: 1.5, super: "Splash", img: "Zomchi.png", rarity: "Exclusive" }
+  },
+  {
+    id: 6,
+    base1: "Shadow Bonnie",
+    base2: "Jeff The Killer",
+    result: { name: "Shadow Jeff", hp: 111, damage: 7, speed: 0.36, super: "AOE", img: "Shadow Jeff.png", rarity: "Exclusive" }
+  },
+  {
+    id: 7,
+    base1: "Jax",
+    base2: "Huggy Wuggy",
+    result: { name: "Bad Blue Jax", hp: 40, damage: 12, speed: 0.7, super: "Splash", img: "Bad Blue Jax.png", rarity: "Exclusive" }
+  },
+  {
+    id: 8,
+    base1: "Steve",
+    base2: "Enderman",
+    result: { name: "Ender Steve", hp: 36, damage: 18, speed: 0.8, super: null, img: "Ender Steve.png", rarity: "Exclusive" }
+  },
+  {
+    id: 9,
+    base1: "Natro Killer",
+    base2: "Colton Anomaly",
+    result: { name: "Dark Dimon", hp: 62, damage: 17, speed: 0.75, super: null, img: "Dark Dimon.png", rarity: "Exclusive" }
+  }
+];
+  
+const challenges = [
+  {
+    id: 1,
+    enemies: ["Baby Zombie","Baby Zombie","Baby Zombie","Baby Zombie","Baby Zombie"],
+    reward: { type: "coins", amount: 20 },
+    maxTeam: 2
+  },
+  {
+    id: 2,
+    enemies: ["Chicken Jockey","Spider Jockey"],
+    reward: { type: "coins", amount: 10 },
+    maxTeam: 3
+  },
+  {
+    id: 3,
+    enemies: ["Vox","Vox","DJ Vox"],
+    reward: { type: "coins", amount: 20 },
+    maxTeam: 2
+  },
+  {
+    id: 4,
+    enemies: ["R2 D2","R2 D2","R2 D2"],
+    reward: { type: "coins", amount: 30 },
+    maxTeam: 1
+  },
+  {
+    id: 5,
+    enemies: ["Guardian","Elder Guardian","Ancient Guardian"],
+    reward: { type: "coins", amount: 30 },
+    maxTeam: 1
+  },
+  {
+    id: 6,
+    enemies: ["Jeff The Killer","Jeff The Killer"],
+    reward: { type: "coins", amount: 10 },
+    maxTeam: 3
+  }
+];
+
+let currentBoss = null;
+let isBossBattle = false;
+let battleMode = "normal";
+let lastChallengeHour = null;
+let isChallengeBattle = false;
+
+/* =====================================================
+   ZAPIS / ODCZYT GRY
+   ===================================================== */
+function saveGame() {
+  const saveData = {
+  name: player.name,
+  coins: player.coins,
+  cards: player.cards,
+  potions: player.potions,
+  team: player.team.map(c => c.name),
+  quests: quests.map(q => ({
+    id: q.id,
+    progress: q.progress,
+    completed: q.completed
+  })),
+
+  // 🆕 CHALLENGE SAVE
+  challengeLocked: challengeLocked,
+  lastChallengeHour: new Date().getHours()
+};
+  localStorage.setItem("save", JSON.stringify(saveData));
+}
+
+function loadGame() {
+  const data = localStorage.getItem("save");
+  if (!data) return;
+
+  const save = JSON.parse(data);
+
+  player.name = save.name;
+  player.coins = save.coins;
+  player.cards = save.cards || [];
+  player.potions = save.potions || { death: 0, heal: 0 };
+  player.stats = save.stats || {};
+  player.team = (save.team || [])
+    .filter(name => allCards.some(c => c.name === name))
+    .map(name => {
+      const c = allCards.find(x => x.name === name);
+      return { ...c };
+    });
+
+  if (save.quests && Array.isArray(save.quests)) {
+    save.quests.forEach(savedQ => {
+      const q = quests.find(q => q.id === savedQ.id);
+      if (q) {
+        q.progress = savedQ.progress;
+        q.completed = savedQ.completed;
+      }
+    });
+  }
+
+const currentHour = new Date().getHours();
+
+if (!player.potions) {
+  player.potions = { death: 0, heal: 0 };
+}
+
+if (save.challengeLocked && save.lastChallengeHour === currentHour) {
+  challengeLocked = true;
+} else {
+  challengeLocked = false;
+}
+  document.getElementById("nameDisplay").textContent = player.name;
+  document.getElementById("coinsDisplay").textContent = player.coins;
+
+  renderInventory();
+  renderTeam();
+
+  // Jeśli gracz ma questy — odśwież ekran questów po wczytaniu
+  if (document.getElementById("questList")) {
+    renderQuests();
+  }
+}
+
+/* =====================================================
+   MUZYKA I DŹWIĘKI
+   ===================================================== */
+const bgMusic = document.getElementById("bgMusic");
+
+const playlist = [
+  "music1.mp3",
+  "music2.mp3",
+  "music3.mp3",
+  "music4.mp3",
+  "music5.mp3"
+];
+
+let currentSong = 0;
+
+function toggleMusic() {
+  if (bgMusic.paused) {
+    bgMusic.play();
+  } else {
+    bgMusic.pause();
+  }
+}
+
+function skipSong() {
+  currentSong++;
+
+  if (currentSong >= playlist.length) {
+    currentSong = 0;
+  }
+
+  bgMusic.src = playlist[currentSong];
+  bgMusic.play();
+
+  console.log("⏭️ Odtwarzam:", playlist[currentSong]);
+}
+
+function clickSound() {
+  const audio = new Audio("click.mp3");
+  audio.volume = 0.3;
+  audio.play();
+}
+
+function changeMusicVolume(value) {
+  bgMusic.volume = value;
+  localStorage.setItem("musicVolume", value);
+}
+
+/* =====================================================
+   ULEPSZENIA
+   ===================================================== */
+function upgradeCaine() {
+
+  const caine = player.cards.find(c => c.name === "Caine");
+
+  if (!caine || caine.count < 10) {
+    alert("❌ Potrzebujesz 10× Caine!");
+    return;
+  }
+
+  caine.count -= 10;
+
+  const mangaCaine = player.cards.find(c => c.name === "Manga Caine");
+
+  if (mangaCaine) {
+    mangaCaine.count++;
+  } else {
+    const card = allCards.find(c => c.name === "Manga Caine");
+
+    if (!card) {
+      alert("❌ Nie znaleziono karty Manga Caine w allCards!");
+      return;
+    }
+
+    player.cards.push({
+      ...card,
+      count: 1
+    });
+  }
+
+  alert("🎉 Ulepszenie zakończone!\nOtrzymujesz: Manga Caine!");
+
+  renderInventory();
+  saveGame();
+}
+
+function upgradePirateClark() {
+
+  const pirateclark = player.cards.find(c => c.name === "Pirate Clark");
+
+  if (!pirateclark || pirateclark.count < 10) {
+    alert("❌ Potrzebujesz 10× Pirate Clark!");
+    return;
+  }
+
+  pirateclark.count -= 10;
+
+  const mangaCaine = player.cards.find(c => c.name === "Manga Pirate Clark");
+
+  if (mangaCaine) {
+    mangaCaine.count++;
+  } else {
+    const card = allCards.find(c => c.name === "Manga Pirate Clark");
+
+    if (!card) {
+      alert("❌ Nie znaleziono karty Manga Pirate Clark w allCards!");
+      return;
+    }
+
+    player.cards.push({
+      ...card,
+      count: 1
+    });
+  }
+
+  alert("🎉 Ulepszenie zakończone!\nOtrzymujesz: Manga Pirate Clark!");
+
+  renderInventory();
+  saveGame();
+}
+
+/* =====================================================
+   TRYBY SPECJALNE (Potwór VS Człowiek, Boss)
+   ===================================================== */
+function enterMonsterVsHuman() {
+  battleMode = "monsterVsHuman";
+  isChallengeBattle = false;
+
+  // 🛑 sprawdzenia
+  if (player.team.length === 0) {
+    alert("Wybierz postać!");
+    return;
+  }
+
+  if (player.team.length > 1) {
+    alert("W tym trybie możesz mieć tylko 1 postać!");
+    return;
+  }
+
+  const playerCard = allCards.find(c => c.name === player.team[0]);
+  if (!playerCard) {
+    alert("Nie znaleziono postaci!");
+    return;
+  }
+
+  // 👥 ludzie (TWORZYMY NAJPIERW!)
+  const humanCards = allCards.filter(c => c.type === "human");
+  if (humanCards.length === 0) {
+    alert("Brak ludzi!");
+    return;
+  }
+
+  // 🎮 przejście do walki
+  switchScreen("lobbyScreen", "battleScreen");
+
+  const pSide = document.getElementById("playerSide");
+  const eSide = document.getElementById("enemySide");
+
+  pSide.innerHTML = "";
+  eSide.innerHTML = "";
+
+  // 👥 liczba przeciwników
+  const enemyCount = Math.floor(Math.random() * 4) + 1;
+
+  document.getElementById("battleLog").textContent =
+    `👹 Potwór VS Człowiek (${enemyCount} przeciwników)`;
+
+  // 🧍 gracz (1 jednostka)
+  const playerEl = createBattleCard(playerCard);
+  pSide.appendChild(playerEl);
+
+  playerUnits = [{
+    team: "player",
+    card: { ...playerCard, currentHP: playerCard.hp },
+    element: playerEl,
+    target: null
+  }];
+
+  // 👥 przeciwnicy
+  enemyUnits = [];
+
+  for (let i = 0; i < enemyCount; i++) {
+    const c = humanCards[Math.floor(Math.random() * humanCards.length)];
+    const el = createBattleCard(c);
+    eSide.appendChild(el);
+
+    enemyUnits.push({
+      team: "enemy",
+      card: { ...c, currentHP: c.hp },
+      element: el
+    });
+  }
+
+  // 🎯 lepszy target (najslabszy)
+  playerUnits[0].target = enemyUnits.reduce((a, b) =>
+    a.card.currentHP < b.card.currentHP ? a : b
+  );
+
+  // ⚔️ start walki
+  battleRunning = true; battleId++;
+
+  playerUnits.forEach(u => autoAttack(u, enemyUnits));
+  enemyUnits.forEach(u => autoAttack(u, playerUnits));
+}
+
+function playBossSound(name) {
+  const bossSounds = {
+    "Sonic Exe Sticker": "SonicExeSticker.mp3",
+    "Nightmare Marionette": "NightmareMarionette.mp3",
+    "Jeff The Killer": "JeffTheKiller.mp3",
+    "Natro Killer": "NatroKiller.mp3",
+	"Ticci Toby": "TicciToby.mp3"
+  };
+
+  const file = bossSounds[name];
+
+  console.log("🎵 Próba odtworzenia:", file);
+
+  if (!file) {
+    console.log("❌ Brak pliku dla:", name);
+    return;
+  }
+
+  const audio = document.getElementById("bossSound");
+  audio.src = file;
+
+  audio.play().catch(err => {
+    console.log("❌ Audio error:", err);
+  });
+}
+
+function enterBossBattle() {
+  if (player.team.length === 0) return alert("Wybierz drużynę!");
+
+  isBossBattle = true;
+
+  switchScreen("lobbyScreen", "battleScreen");
+
+  const pSide = document.getElementById("playerSide");
+  const eSide = document.getElementById("enemySide");
+
+  pSide.innerHTML = "";
+  eSide.innerHTML = "";
+
+  // gracz
+  playerUnits = player.team.map(name => {
+    const card = allCards.find(c => c.name === name);
+    const el = createBattleCard(card);
+    pSide.appendChild(el);
+    return { team: "player", card: { ...card, currentHP: card.hp }, element: el };
+  });
+
+const bosses = ["Sonic Exe Sticker", "Nightmare Marionette", "Jeff The Killer", "Natro Killer", "Ticci Toby"];
+const randomBoss = bosses[Math.floor(Math.random() * bosses.length)];
+const boss = allCards.find(c => c.name === randomBoss);
+
+currentBoss = boss;
+  const el = createBattleCard(boss);
+  eSide.appendChild(el);
+
+  enemyUnits = [
+    { team: "enemy", card: { ...boss, currentHP: boss.hp }, element: el }
+  ];
+
+  battleRunning = true; battleId++;
+
+  playerUnits.forEach(u => autoAttack(u, enemyUnits));
+  enemyUnits.forEach(u => autoAttack(u, playerUnits));
+}
+
+/* =====================================================
+   FUZJE
+   ===================================================== */
+function enterFusion() {
+  switchScreen("lobbyScreen", "fusionScreen");
+  renderFusions();
+}
+
+function renderFusions() {
+  const div = document.getElementById("fusionList");
+  div.innerHTML = "";
+
+  fusions.forEach(f => {
+    const have1 = player.cards.some(c => c.name === f.base1 && c.count > 0);
+    const have2 = player.cards.some(c => c.name === f.base2 && c.count > 0);
+
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `
+      <strong>${f.base1} + ${f.base2}</strong><br>
+      = <b style="color:#00ff88;">${f.result.name}</b><br>
+      ${have1 && have2 ? "<button class='button' onclick='doFusion(" + f.id + ")'>Połącz</button>" : "<span style='color:#888;'>Brak wymaganych kart</span>"}
+    `;
+    div.appendChild(el);
+  });
+}
+
+function doFusion(id) {
+  const f = fusions.find(x => x.id === id);
+  if (!f) return;
+
+  const have1 = player.cards.find(c => c.name === f.base1);
+  const have2 = player.cards.find(c => c.name === f.base2);
+
+  if (!have1 || !have2 || have1.count <= 0 || have2.count <= 0) {
+    alert("Nie masz wymaganych kart!");
+    return;
+  }
+
+  // usuń po 1 sztuce każdej z kart
+  have1.count--;
+  have2.count--;
+
+  // dodaj nową kartę
+  let existing = player.cards.find(c => c.name === f.result.name);
+  if (existing) existing.count++;
+  else {
+    player.cards.push({ ...f.result, count: 1 });
+    // jeśli chcesz, możesz też dodać nową kartę do allCards, jeśli chcesz mieć jej pełne dane w grze:
+    if (!allCards.some(c => c.name === f.result.name)) {
+      allCards.push(f.result);
+    }
+  }
+
+  alert(`⚗️ Powstała nowa karta: ${f.result.name}!`);
+
+  updateQuestProgress("fusion");
+  renderInventory();
+  renderFusions();
+  saveGame();
+}
+
+/* =====================================================
+   QUESTY
+   ===================================================== */
+const quests = [
+  {
+    id: 1,
+    title: "Wygraj 10 walk",
+    goal: 10,
+    progress: 0,
+    reward: { type: "coins", amount: 100 },
+    completed: false
+  },
+  {
+    id: 2,
+    title: "Kup 3 paczki kart",
+    goal: 3,
+    progress: 0,
+    reward: { type: "coins", amount: "250" },
+    completed: false
+  },
+  {
+    id: 3,
+    title: "Kup 25 paczki kart",
+    goal: 25,
+    progress: 0,
+    reward: { type: "coins", amount: "700" },
+    completed: false
+  },
+  {
+    id: 4,
+    title: "Otwórz Super Packa",
+    goal: 1,
+    progress: 0,
+    reward: { type: "coins", amount: "650" },
+    completed: false
+  },
+  {
+    id: 5,
+    title: "Wykonaj fuzję",
+    goal: 1,
+    progress: 0,
+    reward: { type: "coins", amount: "300" },
+    completed: false
+  },
+  {
+    id: 6,
+    title: "Wygraj challenge 1 postacią",
+    goal: 1,
+    progress: 0,
+    reward: { type: "coins", amount: 910 },
+    completed: false
+  }
+];
+
+function enterQuests() {
+  switchScreen("lobbyScreen", "questScreen");
+  renderQuests();
+}
+
+function renderQuests() {
+  const div = document.getElementById("questList");
+  div.innerHTML = "";
+
+  quests.forEach(q => {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `
+      <h3>${q.title}</h3>
+      <p>Postęp: ${q.progress}/${q.goal}</p>
+      <p>Nagroda: ${
+        q.reward.type === "coins"
+          ? `${q.reward.amount} 💰`
+          : `🎴 ${q.reward.card}`
+      }</p>
+      ${q.completed ? "<b style='color:#00ff88;'>✔ Ukończono!</b>" : ""}
+    `;
+
+    if (!q.completed && q.progress >= q.goal) {
+      const btn = document.createElement("button");
+      btn.className = "button";
+      btn.textContent = "Odbierz nagrodę";
+      btn.onclick = () => claimQuestReward(q.id);
+      el.appendChild(btn);
+    }
+
+    div.appendChild(el);
+  });
+}
+
+function claimQuestReward(id) {
+  const q = quests.find(x => x.id === id);
+  if (!q || q.completed) return;
+
+  if (q.reward.type === "coins") {
+    player.coins = Number(player.coins) + Number(q.reward.amount);
+    alert(`💰 Otrzymano ${q.reward.amount} coins!`);
+  } else if (q.reward.type === "exclusiveCard") {
+    const card = allCards.find(c => c.name === q.reward.card);
+    if (card) {
+      let existing = player.cards.find(c => c.name === card.name);
+      if (existing) existing.count++;
+      else player.cards.push({ ...currentBoss, count: 1, addedAt: Date.now() });
+      alert(`🎴 Otrzymano kartę Exclusive: ${card.name}!`);
+    }
+  }
+
+  q.completed = true;
+  saveGame();
+  renderQuests();
+}
+
+function updateQuestProgress(type) {
+  quests.forEach(q => {
+    if (q.completed) return;
+
+    // 🟢 Wygrane walki
+    if (type === "winBattle" && q.id === 1) {
+      q.progress++;
+    }
+
+    // 🟢 Kupowanie paczek
+    if (type === "buyPack" && (q.id === 2 || q.id === 3)) {
+      q.progress++;
+    }
+
+    // 🟢 Super Pack
+    if (type === "openSuperPack" && q.id === 4) {
+      q.progress++;
+    }
+
+    // 🟢 Fuzja
+    if (type === "fusion" && q.id === 5) {
+      q.progress++;
+    }
+
+    // 🟢 Challenge (1 postać)
+    if (type === "challengeOneUnitWin" && q.id === 6) {
+      q.progress++;
+    }
+  });
+
+  saveGame();
+}
+
+/* =====================================================
+   MIKSTURY
+   ===================================================== */
+function enterPotions() {
+  switchScreen("lobbyScreen", "potionsScreen");
+  renderPotions();
+}
+
+function renderPotions() {
+  const div = document.getElementById("potionsList");
+  div.innerHTML = `
+    <div class="card">
+      <h3>Potion Śmierci</h3>
+      <p>Ilość: ${player.potions.death}</p>
+    </div>
+
+    <div class="card">
+      <h3>Potion Życia</h3>
+      <p>Ilość: ${player.potions.heal}</p>
+    </div>
+  `;
+}
+
+function buyPotion(type, cost) {
+  if (player.coins < cost) {
+    alert("Masz za mało 🪙!");
+    return;
+  }
+
+  player.coins -= cost;
+  player.potions[type]++;
+
+  document.getElementById("coinsDisplay").textContent = player.coins;
+
+  alert("Kupiono miksturę!");
+  saveGame();
+}
+
+function renderBattlePotions() {
+  const div = document.getElementById("battlePotions");
+
+  div.innerHTML = `
+    <button class="button" onclick="usePotion('death')">
+      ☠️ (${player.potions.death})
+    </button>
+
+    <button class="button" onclick="usePotion('heal')">
+      ❤️ (${player.potions.heal})
+    </button>
+  `;
+}
+
+function usePotion(type) {
+  if (player.potions[type] <= 0) {
+    alert("Nie masz tej mikstury!");
+    return;
+  }
+
+  if (type === "death") {
+    const enemiesAlive = alive(enemyUnits);
+    if (enemiesAlive.length === 0) return;
+
+    const target = enemiesAlive[Math.floor(Math.random() * enemiesAlive.length)];
+    target.card.currentHP = 0;
+
+    alert(`☠️ Zabito: ${target.card.name}`);
+  }
+
+  if (type === "heal") {
+    playerUnits.forEach(u => {
+      if (u.card.currentHP > 0) {
+        u.card.currentHP += Math.floor(u.card.hp * 0.3);
+        if (u.card.currentHP > u.card.hp) {
+          u.card.currentHP = u.card.hp;
+        }
+      }
+    });
+
+    alert("❤️ Drużyna uleczona!");
+  }
+
+  player.potions[type]--;
+
+  updateHPBars();
+  renderBattlePotions();
+  saveGame();
+}
+
+/* =====================================================
+   WYZWANIA
+   ===================================================== */
+let challengeLocked = false;
+let challengeUnlockTime = 0;
+let currentChallenge = null;
+
+// 🎯 aktualne wyzwanie
+function getCurrentChallenge() {
+  const hour = new Date().getHours();
+  return challenges[hour % challenges.length];
+}
+
+// 📜 wejście do ekranu
+function enterChallenges() {
+  switchScreen("lobbyScreen", "challengeScreen");
+  renderChallenge();
+}
+
+// 🖥️ render UI
+function renderChallenge() {
+  const div = document.getElementById("challengeList");
+  const timer = document.getElementById("challengeTimer");
+
+  currentChallenge = getCurrentChallenge();
+
+  const now = new Date();
+
+  // ⏱️ czas do następnej godziny
+  const nextHour = new Date();
+  nextHour.setHours(now.getHours() + 1, 0, 0, 0);
+
+  const diff = nextHour - now;
+  const minutes = Math.floor(diff / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+
+  timer.textContent = `Nowe wyzwanie za: ${minutes}m ${seconds}s`;
+
+  // 🔒 sprawdzenie cooldownu
+  let lockedText = "";
+  if (challengeLocked) {
+    const remaining = Math.max(0, Math.ceil((challengeUnlockTime - Date.now()) / 1000));
+
+    if (remaining > 0) {
+      lockedText = `<b style='color:red;'>⏳ Zablokowane: ${remaining}s</b>`;
+    } else {
+      challengeLocked = false;
+    }
+  }
+
+  div.innerHTML = `
+    <div class="card">
+      <h3>Wyzwanie</h3>
+      <p>Przeciwnicy: ${currentChallenge.enemies.join(", ")}</p>
+      <p>Max postaci: ${currentChallenge.maxTeam}</p>
+      <p>Nagroda: ${
+        currentChallenge.reward.type === "coins"
+          ? currentChallenge.reward.amount + " Coins"
+          : currentChallenge.reward.card
+      }</p>
+
+      ${
+        challengeLocked
+          ? lockedText
+          : "<button class='button' onclick='startChallenge()'>Start wyzwania</button>"
+      }
+    </div>
+  `;
+}
+
+// ⚔️ start walki
+function startChallenge() {
+  if (challengeLocked) return;
+
+  battleMode = "challenge";
+
+  if (player.team.length === 0) {
+    alert("Wybierz drużynę!");
+    return;
+  }
+
+  if (player.team.length > currentChallenge.maxTeam) {
+    alert(`Możesz użyć max ${currentChallenge.maxTeam} postaci!`);
+    return;
+  }
+
+  switchScreen("challengeScreen", "battleScreen");
+
+  const pSide = document.getElementById("playerSide");
+  const eSide = document.getElementById("enemySide");
+
+  pSide.innerHTML = "";
+  eSide.innerHTML = "";
+
+  // 🧍 gracz
+  playerUnits = player.team.map(name => {
+    const card = allCards.find(c => c.name === name);
+    if (!card) return null;
+
+    const el = createBattleCard(card);
+    pSide.appendChild(el);
+
+    return {
+      team: "player",
+      card: { ...card, currentHP: card.hp },
+      element: el
+    };
+  }).filter(Boolean);
+
+  // 👹 przeciwnicy
+  enemyUnits = currentChallenge.enemies.map(name => {
+    const card = allCards.find(c => c.name === name);
+    if (!card) return null;
+
+    const el = createBattleCard(card);
+    eSide.appendChild(el);
+
+    return {
+      team: "enemy",
+      card: { ...card, currentHP: card.hp },
+      element: el
+    };
+  }).filter(Boolean);
+
+  battleRunning = true; battleId++;
+  isChallengeBattle = true;
+
+  playerUnits.forEach(u => autoAttack(u, enemyUnits));
+  enemyUnits.forEach(u => autoAttack(u, playerUnits));
+}
+
+/* =====================================================
+   LOSOWANIE KART
+   ===================================================== */
+function getStarterRarity() {
+  const r = Math.random() * 100;
+
+  if (r < 60) return "Basic";
+  if (r < 88) return "Rare";
+  if (r < 98) return "Unprecedented";
+  return "Epic";
+}
+
+function getRandomRarity() {
+  const r = Math.random() * 100;
+
+  if (r < 54) return "Basic";        
+  if (r < 80) return "Rare";        
+  if (r < 95) return "Epic";       
+  if (r < 99) return "Legendary";  
+  if (r < 99.9) return "Mythic";      
+  return "Eternal";                    
+}
+
+function getSuperRarity() {
+  const r = Math.random() * 100;
+  
+  if (r < 50) return "Rare";
+  if (r < 80) return "Epic";
+  if (r < 95) return "Legendary";
+  if (r < 99.5) return "Mythic";
+  return "Eternal";
+}
+
+function startClassicBattle() {
+  switchScreen("battleModeScreen", "battleScreen");
+  startBattle(); // twoja stara funkcja walki
+}
+
+function getRandomCard() {
+  const rarity = getRandomRarity();
+  const pool = allCards.filter(c => c.rarity === rarity);
+  const card = pool[Math.floor(Math.random() * pool.length)];
+
+  let existing = player.cards.find(c => c.name === card.name);
+  if (existing) existing.count++;
+  else player.cards.push({ ...card, count: 1 });
+
+  openCaseAnimation(card);
+  renderInventory();
+}
+
+/* ✅ TWORZENIE POSTACI */
+/* =====================================================
+   EKRANY I NAWIGACJA
+   ===================================================== */
+function createPlayer() {
+  let name = document.getElementById("playerName").value.trim();
+  if (!name) return alert("Wpisz nazwę!");
+
+  player.name = name;
+
+  // 🆕 STARTOWA KARTA
+  const starter = allCards.find(c => c.name === "Pillager Movie");
+  if (starter) {
+    player.cards.push({ ...starter, count: 1 });
+    player.team.push("Pillager Movie");
+  }
+
+  document.getElementById("nameDisplay").textContent = name;
+  document.getElementById("coinsDisplay").textContent = player.coins;
+
+  switchScreen("createScreen", "lobbyScreen");
+  saveGame();
+}
+
+function switchScreen(hide, show) {
+  document.getElementById(hide).classList.remove("active");
+  document.getElementById(show).classList.add("active");
+}
+
+function backToLobby() {
+  document.getElementById("coinsDisplay").textContent = player.coins;
+  switchScreen(
+    document.querySelector(".screen.active").id,
+    "lobbyScreen"
+  );
+}
+
+function enterSettings() {
+  switchScreen("lobbyScreen", "settingsScreen");
+}
+
+function resetGame() {
+  if (!confirm("Czy na pewno chcesz zresetować CAŁĄ grę?")) return;
+
+  // usuń zapis
+  localStorage.removeItem("save");
+
+  // 🔄 RESET QUESTÓW
+  quests.forEach(q => {
+    q.progress = 0;
+    q.completed = false;
+  });
+
+player = {
+  name: "",
+  coins: 0,
+  cards: [],
+  team: [],
+  potions: {
+    death: 0,
+    heal: 0
+  }
+};
+
+  // wróć do ekranu tworzenia postaci
+  switchScreen(
+    document.querySelector(".screen.active").id,
+    "createScreen"
+  );
+
+  alert("✅ Gra została zresetowana!");
+}
+
+/* =====================================================
+   EKWIPUNEK I DRUŻYNA
+   ===================================================== */
+function goInventory() {
+  renderInventory();
+  renderTeam();
+  switchScreen("lobbyScreen", "inventoryScreen");
+}
+
+function renderInventory() {
+  let div = document.getElementById("inventory");
+  div.innerHTML = "";
+
+  const rarityOrder = {
+    "Basic": 1,
+    "Rare": 2,
+	"Unprecedented": 3,
+    "Epic": 4,
+    "Legendary": 5,
+    "Mythic": 6,
+    "Eternal": 7,
+    "Exclusive": 8,
+	"Upgrade": 9,
+    "Boss": 10
+  };
+
+  // 🔥 SORTOWANIE
+  const sortedCards = [...player.cards].sort((a, b) => {
+    const rarityA = rarityOrder[a.rarity] || 999;
+    const rarityB = rarityOrder[b.rarity] || 999;
+
+    // najpierw rarity
+    if (rarityA !== rarityB) return rarityA - rarityB;
+
+    // potem kolejność zdobycia (jeśli masz addedAt)
+    return (a.addedAt || 0) - (b.addedAt || 0);
+  });
+
+  sortedCards.forEach(card => {
+    const base = allCards.find(c => c.name === card.name);
+    if (!base) return;
+
+    const sellValue = getSellValue(base.rarity);
+
+    let el = document.createElement("div");
+    el.className = "card";
+    el.setAttribute("data-rarity", base.rarity);
+    el.innerHTML = `
+      <img src="${base.img}">
+      <strong>${base.name}</strong><br>
+      Rarity: ${base.rarity}<br>
+      ❤️ ${base.hp} DMG ${base.damage}<br>
+      Speed: ${base.speed}s<br>
+      Super: ${base.super || "Brak"}<br>
+      Ilość: ${card.count}<br>
+      <button class='button' onclick="addToTeam('${base.name}')">Dodaj do drużyny</button>
+      <button class='button' style="background:#552222; border-color:red;" onclick="sellCard('${base.name}')">💰 Sprzedaj (${sellValue}c)</button>
+    `;
+    div.appendChild(el);
+  });
+}
+
+function getSellValue(rarity) {
+  switch (rarity) {
+    case "Basic": return 2;
+    case "Rare": return 9;
+	case "Unprecedented": return 12;
+    case "Epic": return 18;
+    case "Legendary": return 24;
+    case "Mythic": return 32;
+    case "Eternal": return 40;
+    case "Exclusive": return 55;
+    case "Boss": return 70;
+    default: return 0;
+  }
+}
+
+function sellCard(name) {
+  const card = player.cards.find(c => c.name === name);
+  if (!card) return;
+
+  const base = allCards.find(c => c.name === name);
+  const sellValue = getSellValue(base.rarity);
+
+  if (!confirm(`Czy chcesz sprzedać 1x ${name} za ${sellValue} 🪙?`)) return;
+
+  // usuń 1 sztukę
+  card.count--;
+  if (card.count <= 0) {
+    player.cards = player.cards.filter(c => c.name !== name);
+    // usuń z drużyny jeśli była
+    player.team = player.team.filter(t => t !== name);
+  }
+
+  player.coins = Number(player.coins) + sellValue;
+
+  alert(`💰 Sprzedano ${name} za ${sellValue} coins!`);
+  document.getElementById("coinsDisplay").textContent = player.coins;
+
+  saveGame();
+  renderInventory();
+  renderTeam();
+}
+
+function removeFromTeam(name) {
+  const index = player.team.indexOf(name);
+  if (index !== -1) {
+    player.team.splice(index, 1);
+    saveGame();
+    renderTeam();
+  }
+}
+
+function addToTeam(name) {
+  if (player.team.length >= 3) return alert("Masz już 3 karty!");
+
+  let c = player.cards.find(x => x.name === name);
+  if (!c) return;
+
+  // 🔥 poprawka tutaj
+  if (c.type === "human") {
+    alert("Tej postaci nie można używać w drużynie!");
+    return;
+  }
+
+  const inTeamCount = player.team.filter(x => x === name).length;
+  if (inTeamCount >= c.count) {
+    return alert(`Nie masz więcej sztuk ${c.name} do dodania!`);
+  }
+
+  player.team.push(c.name);
+  saveGame();
+  renderTeam();
+}
+
+function renderTeam() {
+  const t = document.getElementById("team");
+  t.innerHTML = "";
+
+  player.team.forEach(name => {
+    const c = allCards.find(x => x.name === name);
+    if (!c) return;
+
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `
+      <h3>${c.name}</h3>
+      <p>Atak: ${c.damage}</p>
+      <p>Życie: ${c.hp}</p>
+      <p>Speed: ${c.speed}s</p>
+      <p>Super: ${c.super || "Brak"}</p>
+      <p>Rzadkość: ${c.rarity}</p>
+      <button class="button" onclick="removeFromTeam('${c.name}')">Usuń</button>
+    `;
+    t.appendChild(div);
+  });
+}
+
+/* =====================================================
+   SKLEP I SKRZYNIE
+   ===================================================== */
+function enterShop() {
+  switchScreen("lobbyScreen", "shopScreen");
+}
+
+function buyStarterPack() {
+  if (player.coins >= 25) {
+    player.coins -= 25;
+    document.getElementById("coinsDisplay").textContent = player.coins;
+
+    const rarity = getStarterRarity();
+    const pool = allCards.filter(c => c.rarity === rarity);
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    const shopCards = allCards.filter(c => c.type !== "human");
+
+    let existing = player.cards.find(c => c.name === card.name);
+    if (existing) existing.count++;
+    else player.cards.push({ ...card, count: 1 });
+
+    openCaseAnimation(card);
+
+    updateQuestProgress("buyPack");
+    updateQuestProgress("collectCard");
+
+    renderInventory();
+    saveGame();
+  } else {
+    alert("Masz za mało 🪙!");
+  }
+}
+
+function buyPack() {
+  if (player.coins >= 105) {
+    player.coins -= 105;
+    document.getElementById("coinsDisplay").textContent = player.coins;
+    getRandomCard();
+    updateQuestProgress("buyPack");
+    updateQuestProgress("collectCard");
+    saveGame();
+  } else {
+    alert("Masz za mało 🪙!");
+  }
+}
+
+function buySuperPack() {
+  if (player.coins >= 320) {
+    player.coins -= 320;
+    document.getElementById("coinsDisplay").textContent = player.coins;
+
+    const rarity = getSuperRarity();
+    const pool = allCards.filter(c => c.rarity === rarity);
+    const card = pool[Math.floor(Math.random() * pool.length)];
+
+    let existing = player.cards.find(c => c.name === card.name);
+    if (existing) existing.count++;
+    else player.cards.push({ ...card, count: 1 });
+
+    openCaseAnimation(card);
+
+    updateQuestProgress("openSuperPack");
+
+    updateQuestProgress("collectCard");
+
+    renderInventory();
+    saveGame();
+  } else {
+    alert("Masz za mało 🪙!");
+  }
+}
+
+/* ---------- animacja otwierania paczki ---------- */
+const RARITY_COLORS = {
+  Basic: "#8a8a8a", Rare: "#2bff00", Unprecedented: "#19c200", Epic: "#d11ab4", Legendary: "#f7ff59",
+  Mythic: "#ff2a2a", Eternal: "#2aa8ff", Exclusive: "#ff9100", Upgrade: "#ff7a1a", Boss: "#b44dff"
+};
+const CASE_BEFORE = 45;      // ile kart przelatuje przed wygraną
+const CASE_AFTER = 8;        // ile kart jest za nią
+const CASE_SPIN_MS = 5500;   // czas kręcenia
+let caseTimers = [], caseFrame = 0, caseAudio = null;
+
+function caseBeep() {                       // krótki "tyk" przy mijaniu karty
+  try {
+    caseAudio = caseAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = caseAudio.createOscillator(), g = caseAudio.createGain();
+    o.frequency.value = 520 + Math.random() * 60;
+    g.gain.setValueAtTime(.05, caseAudio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, caseAudio.currentTime + .06);
+    o.connect(g); g.connect(caseAudio.destination);
+    o.start(); o.stop(caseAudio.currentTime + .06);
+  } catch (e) {}
+}
+
+function closeCaseOpening() {
+  caseTimers.forEach(clearTimeout); caseTimers = [];
+  cancelAnimationFrame(caseFrame);
+  document.getElementById("caseOpening").style.display = "none";
+}
+
+function makeCaseCard(card) {
+  const div = document.createElement("div");
+  div.className = "caseCard";
+  div.style.setProperty("--rc", RARITY_COLORS[card.rarity] || "#777");
+  div.innerHTML = `<img src="${card.img}" alt=""><div>${card.name}</div>`;
+  return div;
+}
+
+function openCaseAnimation(finalCard) {
+  closeCaseOpening();                                   // sprzątanie po poprzedniej animacji
+  const opening = document.getElementById("caseOpening");
+  const viewport = document.getElementById("caseViewport");
+  const roll = document.getElementById("caseRoll");
+  const title = document.getElementById("caseTitle");
+  const result = document.getElementById("caseResult");
+
+  opening.style.display = "flex";
+  title.textContent = "🎁 Otwieranie paczki...";
+  result.innerHTML = "";
+  roll.className = "";
+  roll.innerHTML = "";
+
+  // budowa paska: losowe karty -> wygrana -> losowe karty
+  const rnd = () => allCards[Math.floor(Math.random() * allCards.length)];
+  const items = [];
+  for (let i = 0; i < CASE_BEFORE; i++) items.push(rnd());
+  items.push(finalCard);
+  for (let i = 0; i < CASE_AFTER; i++) items.push(rnd());
+  const els = items.map(makeCaseCard);
+  els.forEach(el => roll.appendChild(el));
+  const winner = els[CASE_BEFORE];
+  winner.classList.add("winnerSlot");
+
+  // pozycja końcowa liczona z prawdziwych wymiarów (działa też na telefonie)
+  const step = els[0].offsetWidth + 10;
+  const jitter = (Math.random() - .5) * els[0].offsetWidth * .6;
+  const target = 10 + CASE_BEFORE * step + els[0].offsetWidth / 2 - viewport.clientWidth / 2 + jitter;
+
+  roll.style.transition = "none";
+  roll.style.transform = "translateX(0px)";
+  void roll.offsetWidth;
+  caseTimers.push(setTimeout(() => {
+    roll.style.transition = `transform ${CASE_SPIN_MS}ms cubic-bezier(.08,.8,.18,1)`;
+    roll.style.transform = `translateX(-${target}px)`;
+  }, 60));
+
+  // podświetlanie karty pod wskaźnikiem + dźwięk tykania
+  let last = -1;
+  const tick = () => {
+    const x = -new DOMMatrix(getComputedStyle(roll).transform).m41;
+    const idx = Math.floor((x + viewport.clientWidth / 2 - 10) / step);
+    if (idx !== last) {
+      if (els[last]) els[last].classList.remove("center");
+      if (els[idx]) els[idx].classList.add("center");
+      last = idx; caseBeep();
+    }
+    caseFrame = requestAnimationFrame(tick);
+  };
+  caseFrame = requestAnimationFrame(tick);
+
+  // odsłonięcie wyniku: nazwa postaci pod paskiem
+  caseTimers.push(setTimeout(() => {
+    cancelAnimationFrame(caseFrame);
+    els.forEach(el => el.classList.remove("center"));
+    winner.classList.add("winner");
+    roll.classList.add("done");
+    title.textContent = "✨ Wylosowano!";
+    const color = RARITY_COLORS[finalCard.rarity] || "#fff";
+    const owned = (player.cards.find(c => c.name === finalCard.name) || {}).count || 1;
+    const sk = (typeof SKILLS !== "undefined") && SKILLS[finalCard.super];
+    result.innerHTML = `
+      <div class="resName" style="color:${color}; text-shadow:0 0 24px ${color}">${finalCard.name}</div>
+      <div class="resSub">${finalCard.rarity} · ${owned === 1 ? "🆕 Nowa karta!" : "Masz już: ×" + owned}</div>
+      ${sk ? `<div class="resSub">${sk.icon} ${sk.name}: ${sk.desc}</div>` : ""}
+      <button class="button" onclick="clickSound(); closeCaseOpening()">✔ Odbierz</button>`;
+    fxBurst(winner, "✨", 12);
+    fxBurst(winner, "⭐", 6);
+  }, CASE_SPIN_MS + 250));
+}
+
+/* =====================================================
+   POJEDYNEK
+   ===================================================== */
+let battleRunning = false;
+let battleId = 0;   // zmienia się przy każdej nowej walce
+
+function enterBattle() {
+  autoBattleMode = false;   // wejście w pojedynek zawsze zaczyna bez auto
+  battleRunning = false;
+  battleMode = "normal";
+  isChallengeBattle = false;
+  if (player.team.length === 0) return alert("Wybierz drużynę!");
+  switchScreen("lobbyScreen", "battleScreen");
+
+  const pSide = document.getElementById("playerSide");
+  const eSide = document.getElementById("enemySide");
+  pSide.innerHTML = "";
+  eSide.innerHTML = "";
+  document.getElementById("battleLog").textContent = "";
+
+  // Tworzymy jednostki gracza
+  playerUnits = player.team.map(name => {
+    const card = allCards.find(c => c.name === name);
+    const el = createBattleCard(card);
+    pSide.appendChild(el);
+    return { team: "player", card: { ...card, currentHP: card.hp }, element: el, target: null };
+  });
+
+  // Tworzymy jednostki przeciwnika
+  enemyUnits = [];
+  for (let i = 0; i < player.team.length; i++) {
+    const availableCards = allCards.filter(c => c.type !== "human");
+    const c = availableCards[Math.floor(Math.random() * availableCards.length)];
+    const el = createBattleCard(c);
+    eSide.appendChild(el);
+    enemyUnits.push({ team: "enemy", card: { ...c, currentHP: c.hp }, element: el });
+  }
+
+  // Dodajemy wybór celu dla każdej jednostki gracza
+  playerUnits.forEach((unit, idx) => {
+    const select = document.createElement("select");
+    select.innerHTML = enemyUnits.map((enemy, eidx) => `<option value="${eidx}">${enemy.card.name}</option>`).join("");
+    unit.element.appendChild(document.createElement("br"));
+    unit.element.appendChild(select);
+    unit.targetSelector = select; // zapamiętujemy selector
+  });
+
+const autoBtn = document.createElement("button");
+autoBtn.textContent = "⚡ Automatyczny pojedynek";
+autoBtn.className = "button";
+
+autoBtn.onclick = () => {
+  autoBattleMode = true;
+  startAutoBattle();
+};
+
+
+  pSide.appendChild(autoBtn);
+  renderBattlePotions();
+}
+
+let autoBattleMode = false;
+
+function startAutoBattle() {
+  if (!autoBattleMode) return;
+
+  const pSide = document.getElementById("playerSide");
+  const eSide = document.getElementById("enemySide");
+
+  // 🔥 najpierw czyścimy
+  pSide.innerHTML = "";
+  eSide.innerHTML = "";
+  document.getElementById("battleLog").textContent = "⚡ AUTO WALKA";
+
+  // 🧍‍♂️ tworzenie drużyny gracza
+  playerUnits = player.team.map(name => {
+    const card = allCards.find(c => c.name === name);
+    const el = createBattleCard(card);
+    pSide.appendChild(el);
+    return { team: "player", card: { ...card, currentHP: card.hp }, element: el };
+  });
+
+  // 👹 przeciwnicy
+  enemyUnits = [];
+  for (let i = 0; i < player.team.length; i++) {
+    const c = allCards[Math.floor(Math.random() * allCards.length)];
+    console.log(c.name);
+    const el = createBattleCard(c);
+    eSide.appendChild(el);
+    enemyUnits.push({ team: "enemy", card: { ...c, currentHP: c.hp }, element: el });
+  }
+
+  // 🎯 auto target (smart)
+  playerUnits.forEach(unit => {
+    const weakest = enemyUnits.reduce((a, b) =>
+      a.card.currentHP < b.card.currentHP ? a : b
+    );
+    unit.target = weakest;
+  });
+
+  // 🔴 STOP (DODAJEMY NA KOŃCU)
+  let stopBtn = document.getElementById("autoStopBtn");
+
+  if (!stopBtn) {
+    stopBtn = document.createElement("button");
+    stopBtn.id = "autoStopBtn";
+    stopBtn.textContent = "⛔ Stop";
+    stopBtn.className = "button";
+    stopBtn.style.background = "#552222";
+    stopBtn.style.borderColor = "red";
+    stopBtn.style.display = "block";
+    stopBtn.style.margin = "20px auto";
+
+    stopBtn.onclick = () => {
+      autoBattleMode = false;
+      battleRunning = false;
+      document.getElementById("battleLog").textContent = "⛔ Auto zatrzymane";
+
+      stopBtn.remove();
+
+      setTimeout(() => {
+        switchScreen("battleScreen", "lobbyScreen");
+      }, 800);
+    };
+  }
+
+  // 🔥 zawsze dodajemy go pod kartami
+  pSide.appendChild(stopBtn);
+
+  // ⚔️ start walki
+  battleRunning = true; battleId++;
+
+  playerUnits.forEach(u => autoAttack(u, enemyUnits));
+  enemyUnits.forEach(u => autoAttack(u, playerUnits));
+}
+
+function createAutoStopButton() {
+  let stopBtn = document.getElementById("autoStopBtn");
+
+  // jeśli już istnieje → nie twórz drugi raz
+  if (stopBtn) return;
+
+  stopBtn = document.createElement("button");
+  stopBtn.id = "autoStopBtn";
+  stopBtn.textContent = "⛔ Stop";
+  stopBtn.className = "button";
+  stopBtn.style.background = "#552222";
+  stopBtn.style.borderColor = "red";
+  stopBtn.style.display = "block";
+  stopBtn.style.margin = "20px auto";
+
+  stopBtn.onclick = () => {
+    autoBattleMode = false;
+    battleRunning = false;
+    document.getElementById("battleLog").textContent = "⛔ Auto zatrzymane";
+
+    // usuń przycisk po zatrzymaniu
+    stopBtn.remove();
+
+    setTimeout(() => {
+      switchScreen("battleScreen", "lobbyScreen");
+    }, 800);
+  };
+
+  document.getElementById("playerSide").appendChild(stopBtn);
+}
+
+/* =====================================================
+   KONIEC WALKI
+   ===================================================== */
+function checkPlayerDefeat() {
+  if (alive(playerUnits).length === 0) {
+    endBattle("❌ Przegrałeś!");
+    return true;
+  }
+  return false;
+}
+
+function endBattle(message) {
+  if (!battleRunning) return;   // walka już zakończona
+  const endedId = battleId;
+  battleRunning = false;
+  isChallengeBattle = false;
+
+  const log = document.getElementById("battleLog");
+
+  // 📜 komunikat
+  if (battleMode === "challenge") {
+    log.textContent = "🔥 TRYB WYZWANIA\n" + message;
+  } else if (!autoBattleMode) {
+    log.textContent = message;
+  } else {
+    log.textContent = "⚡ AUTO...";
+  }
+
+  // ❌ blokada challenge po przegranej
+  if (battleMode === "challenge" && message.includes("Przegrałeś")) {
+    challengeLocked = true;
+  }
+
+  // 👑 BOSS DROP
+  if (isBossBattle && message.includes("Wygrałeś") && currentBoss) {
+    playBossSound(currentBoss.name);
+
+    const chance = Math.random() * 100;
+
+    if (chance < 1) {
+      let existing = player.cards.find(c => c.name === currentBoss.name);
+
+      if (existing) {
+        existing.count++;
+      } else {
+        player.cards.push({ ...currentBoss, count: 1, addedAt: Date.now() });
+      }
+
+      if (!autoBattleMode) {
+        alert(`🔥 NIESAMOWITE! Zdobyłeś kartę BOSSA: ${currentBoss.name}!`);
+      }
+    } else {
+      if (!autoBattleMode) {
+        alert("Pokonałeś bossa, ale nic nie wypadło...");
+      }
+    }
+  }
+
+  // 🏆 nagrody CHALLENGE
+  if (battleMode === "challenge" && message.includes("Wygrałeś") && currentChallenge) {
+
+    // quest
+    if (player.team.length === 1) {
+      updateQuestProgress("challengeSoloWin");
+    }
+
+    if (currentChallenge.reward.type === "coins") {
+      player.coins = Number(player.coins) + currentChallenge.reward.amount;
+
+      if (!autoBattleMode) {
+        alert(`💰 Otrzymano ${currentChallenge.reward.amount} Coins!`);
+      }
+
+    } else {
+      const rewardCard = allCards.find(c => c.name === currentChallenge.reward.card);
+
+      if (rewardCard) {
+        let existing = player.cards.find(c => c.name === rewardCard.name);
+
+        if (existing) existing.count++;
+        else player.cards.push({ ...rewardCard, count: 1 });
+
+        if (!autoBattleMode) {
+          alert(`🎴 Otrzymano: ${rewardCard.name}`);
+        }
+      }
+    }
+  }
+
+  // 👹 tryb Potwór VS Człowiek
+  if (battleMode === "monsterVsHuman" && message.includes("Wygrałeś")) {
+    player.coins += 50;
+  }
+
+  isBossBattle = false;
+
+  saveGame();
+
+  // 🔁 AUTO LOOP
+  setTimeout(() => {
+    if (endedId !== battleId) return;   // w międzyczasie ruszyła inna walka
+    if (autoBattleMode) {
+      startAutoBattle();
+    } else {
+      switchScreen("battleScreen", "lobbyScreen");
+      battleMode = "normal";
+    }
+  }, 1000);
+}
+
+function alive(arr) {
+  return arr.filter(x => x.card.currentHP > 0);
+}
+
+/* =====================================================
+   UMIEJĘTNOŚCI POSTACI I EFEKTY WALKI (nowe)
+   ===================================================== */
+const SKILLS = {
+  AOE:       { icon: "💥", name: "Wybuch",        desc: "Rani wszystkich wrogów naraz" },
+  Splash:    { icon: "🌊", name: "Rozbryzg",      desc: "Pełne obrażenia w cel, połowa w resztę" },
+  Crit:      { icon: "⚡", name: "Cios krytyczny", desc: "25% szans na podwójne obrażenia" },
+  Lifesteal: { icon: "🩸", name: "Wampiryzm",     desc: "Leczy się o połowę zadanych obrażeń" },
+  Freeze:    { icon: "❄️", name: "Zamrożenie",    desc: "25% szans na spowolnienie celu" },
+  Burn:      { icon: "🔥", name: "Podpalenie",    desc: "Cel płonie i traci 1 HP przez 3 tury" },
+  Shield:    { icon: "🛡️", name: "Tarcza",        desc: "Blokuje pierwszy otrzymany cios" }
+};
+
+// Karty bez umiejętności (poza Basic) dostają ją na stałe, wg nazwy karty
+(function assignSkills() {
+  const pool = ["Crit", "Lifesteal", "Freeze", "Burn", "Shield"];
+  allCards.forEach(c => {
+    if (c.super || c.rarity === "Basic") return;
+    let h = 0;
+    for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    c.super = pool[h % pool.length];
+  });
+})();
+
+/* ---------- warstwa efektów wizualnych ---------- */
+const fxLayer = document.createElement("div");
+fxLayer.id = "fxLayer";
+document.body.appendChild(fxLayer);
+
+function flashClass(el, cls, ms = 250) {
+  el.classList.remove(cls);
+  void el.offsetWidth;               // restart animacji
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), ms);
+}
+
+function floatText(el, text, color = "#ff6b6b", big = false) {
+  const r = el.getBoundingClientRect();
+  const s = document.createElement("div");
+  s.className = "floatDmg" + (big ? " big" : "");
+  s.textContent = text;
+  s.style.color = color;
+  s.style.left = (r.left + r.width / 2 - 20 + Math.random() * 30 - 15) + "px";
+  s.style.top = (r.top + 20) + "px";
+  fxLayer.appendChild(s);
+  setTimeout(() => s.remove(), 900);
+}
+
+function fxBurst(el, emoji, n = 6) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("div");
+    p.className = "fxEmoji";
+    p.textContent = emoji;
+    p.style.left = (r.left + r.width / 2) + "px";
+    p.style.top = (r.top + r.height / 2) + "px";
+    p.style.setProperty("--dx", (Math.random() * 120 - 60) + "px");
+    p.style.setProperty("--dy", (Math.random() * 120 - 60) + "px");
+    fxLayer.appendChild(p);
+    setTimeout(() => p.remove(), 700);
+  }
+}
+
+/* ---------- mechanika obrażeń i statusów ---------- */
+function dealDamage(target, dmg, crit = false) {
+  const c = target.card;
+  if (c.super === "Shield" && !c.shieldUsed) {          // tarcza pochłania pierwszy cios
+    c.shieldUsed = true;
+    target.element.classList.remove("shielded");
+    floatText(target.element, "🛡️ BLOK", "#7fe3ff", true);
+    fxBurst(target.element, "🛡️", 4);
+    return 0;
+  }
+  c.currentHP = Math.max(0, c.currentHP - dmg);
+  flashClass(target.element, "hit");
+  floatText(target.element, (crit ? "💥 " : "-") + dmg, crit ? "#ffd24a" : "#ff6b6b", crit);
+  if (c.currentHP <= 0) {
+    target.element.classList.add("dead");
+    fxBurst(target.element, "💀", 5);
+  }
+  return dmg;
+}
+
+function healUnit(unit, amount) {
+  unit.card.currentHP = Math.min(unit.card.hp, unit.card.currentHP + amount);
+  floatText(unit.element, "+" + amount, "#35f29a");
+  fxBurst(unit.element, "💚", 3);
+}
+
+function igniteUnit(unit) {
+  if (unit.burning) return;
+  unit.burning = true;
+  unit.element.classList.add("burning");
+  let ticks = 3;
+  const timer = setInterval(() => {
+    if (!battleRunning || unit.card.currentHP <= 1 || --ticks < 0) {
+      clearInterval(timer);
+      unit.burning = false;
+      unit.element.classList.remove("burning");
+      return;
+    }
+    unit.card.currentHP -= 1;                // podpalenie nigdy nie dobija
+    floatText(unit.element, "🔥-1", "#ff9a3a");
+    updateHPBars();
+  }, 700);
+}
+
+function freezeUnit(unit) {
+  unit.frozen = true;
+  unit.element.classList.add("frozen");
+  floatText(unit.element, "❄️ ZAMROŻONY", "#7fe3ff");
+  setTimeout(() => { unit.frozen = false; unit.element.classList.remove("frozen"); }, 2500);
+}
+
+/* ---------- atak (zastępuje starą funkcję) ---------- */
+async function attack(attacker, enemies) {
+  const targets = alive(enemies);
+  if (!targets.length) return;
+
+  const skill = attacker.card.super;
+  const pick = () => targets[Math.floor(Math.random() * targets.length)];
+  let dmg = attacker.card.damage, crit = false, dealt = 0;
+
+  attacker.element.style.setProperty("--dir", attacker.team === "player" ? 1 : -1);
+  flashClass(attacker.element, "attack", 300);
+
+  if (skill === "Crit" && Math.random() < 0.25) { dmg *= 2; crit = true; }
+
+  if (skill === "AOE") {
+    targets.forEach(t => { dealt += dealDamage(t, dmg); fxBurst(t.element, "💥", 3); });
+  } else if (skill === "Splash") {
+    const main = pick();
+    targets.forEach(t => { dealt += dealDamage(t, t === main ? dmg : Math.floor(dmg / 2)); });
+    fxBurst(main.element, "🌊", 5);
+  } else {
+    const t = pick();
+    dealt += dealDamage(t, dmg, crit);
+    if (crit) flashClass(document.getElementById("battleScreen"), "shake", 350);
+    if (skill === "Burn" && t.card.currentHP > 0) igniteUnit(t);
+    if (skill === "Freeze" && t.card.currentHP > 0 && Math.random() < 0.25) freezeUnit(t);
+  }
+
+  if (skill === "Lifesteal" && dealt > 0) healUnit(attacker, Math.max(1, Math.ceil(dealt / 2)));
+
+  updateHPBars();
+  if (attacker.team === "enemy" && checkPlayerDefeat()) return;
+}
+
+/* ---------- karta w walce i paski HP (zastępują stare) ---------- */
+function createBattleCard(card) {
+  const div = document.createElement("div");
+  const sk = SKILLS[card.super];
+  div.className = "card" + (card.super === "Shield" ? " shielded" : "");
+  div.setAttribute("data-rarity", card.rarity);
+  div.innerHTML = `
+    <img src="${card.img}" alt="${card.name}">
+    <strong>${card.name}</strong><br>
+    <small>⚔ ${card.damage} · ⏱ ${card.speed}s</small><br>
+    ${sk ? `<span class="skill" title="${sk.desc}">${sk.icon} ${sk.name}</span>` : ""}
+    <div class="hp-bar-bg"><div class="hp-bar"></div></div>
+    <small class="hp-text">${card.hp}/${card.hp}</small>
+  `;
+  return div;
+}
+
+function updateHPBars() {
+  [...playerUnits, ...enemyUnits].forEach(u => {
+    const bar = u.element.querySelector(".hp-bar");
+    const txt = u.element.querySelector(".hp-text");
+    const pct = Math.max(0, (u.card.currentHP / u.card.hp) * 100);
+    bar.style.width = pct + "%";
+    bar.classList.toggle("low", pct <= 30);
+    if (txt) txt.textContent = Math.ceil(u.card.currentHP) + "/" + u.card.hp;
+  });
+}
+
+/* =====================================================
+   START WALKI I AUTO-ATAK
+   ===================================================== */
+let playerUnits = [];
+let enemyUnits = [];
+
+async function startBattle() {
+  const pSide = document.getElementById("playerSide");
+  const eSide = document.getElementById("enemySide");
+  pSide.innerHTML = "";
+  eSide.innerHTML = "";
+  document.getElementById("battleLog").textContent = "";
+
+  playerUnits = player.team.map(name => {
+    const card = allCards.find(c => c.name === name);
+    const el = createBattleCard(card);
+    pSide.appendChild(el);
+    return { team: "player", card: { ...card, currentHP: card.hp }, element: el };
+  });
+
+  enemyUnits = [];
+  for (let i = 0; i < player.team.length; i++) {
+    const c = allCards[Math.floor(Math.random() * allCards.length)];
+    const el = createBattleCard(c);
+    eSide.appendChild(el);
+    enemyUnits.push({ team: "enemy", card: { ...c, currentHP: c.hp }, element: el });
+  }
+
+  battleRunning = true; battleId++;
+
+  playerUnits.forEach(u => autoAttack(u, enemyUnits));
+  enemyUnits.forEach(u => autoAttack(u, playerUnits));
+}
+
+let defeatedEnemiesThisBattle = 0;
+
+async function autoAttack(unit, enemies) {
+  const myBattle = battleId;
+  while (battleRunning && battleId === myBattle && unit.card.currentHP > 0 && alive(enemies).length > 0) {
+
+    if (!battleRunning) return;
+
+    await new Promise(res => setTimeout(res, unit.card.speed * 1000 * (unit.frozen ? 2.5 : 1)));
+
+    if (!battleRunning || battleId !== myBattle || unit.card.currentHP <= 0) break;
+
+    // ✅ NAJPIERW sprawdź czy gracz przegrał
+    if (checkPlayerDefeat()) {
+      defeatedEnemiesThisBattle = 0;
+      return;
+    }
+
+    // zapis liczby wrogów przed atakiem
+    const beforeCount = alive(enemies).length;
+
+    attack(unit, enemies);
+
+    // policz ilu przeciwników padło po ataku
+    const afterCount = alive(enemies).length;
+    const defeatedNow = beforeCount - afterCount;
+    if (defeatedNow > 0) defeatedEnemiesThisBattle += defeatedNow;
+
+if (alive(playerUnits).length === 0) {
+  defeatedEnemiesThisBattle = 0;
+  endBattle("❌ Przegrałeś!");
+  return;
+}
+
+if (alive(enemies).length === 0) {
+
+      if (unit.team === "player" && alive(playerUnits).length > 0 && unit.card.currentHP > 0) {
+        let reward = 0;
+        if (defeatedEnemiesThisBattle >= 3) reward = 18;
+        else if (defeatedEnemiesThisBattle === 2) reward = 10;
+        else if (defeatedEnemiesThisBattle === 1) reward = 5;
+
+        if (reward > 0) {
+          player.coins = Number(player.coins) + reward;
+          document.getElementById("coinsDisplay").textContent = player.coins;
+          if (!autoBattleMode) {
+            alert(`Zgineło ${defeatedEnemiesThisBattle} Postaci i zdobyłeś ${reward} 🪙!`);
+          }
+        }
+
+        if (!isBossBattle) {
+          updateQuestProgress("winBattle");
+        }
+    
+        saveGame();
+      }
+
+      defeatedEnemiesThisBattle = 0;
+
+if (isChallengeBattle && playerUnits.length === 1 && alive(playerUnits).length > 0) {
+  updateQuestProgress("challengeOneUnitWin");    
+}
+
+if (autoBattleMode) {
+  endBattle(""); // brak komunikatu
+} else {
+  endBattle("🏆 Wygrałeś!");
+}
+
+      return;
+    }
+
+    // ✅ JESZCZE RAZ sprawdzenie przegranej po ataku
+    if (checkPlayerDefeat()) {
+      defeatedEnemiesThisBattle = 0;
+      return;
+    }
+  }
+}
+
+/* =====================================================
+   START GRY
+   ===================================================== */
+window.onload = () => {
+  loadGame();
+
+  const data = localStorage.getItem("save");
+  if (data) {
+    switchScreen("createScreen", "lobbyScreen");
+  }
+};
+
+</script>
+
+</body>
+</html>
