@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Five Nights at Gulczyk</title>
+<meta name="claude:search" content="Horror w stylu Five Nights at Freddy’s po polsku. Pięć nocy w pizzerii Gulczyk: zamykasz drzwi i wentylację, używasz błysku i kamer, a w tle opowieść o dzieciach zaginionych na PGA 2007. Mroczny wygląd, głośne jumpscare’y, zapis ukończonych nocy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#050308;--fg:#eee4d2;--red:#e0204a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:'Special Elite',Courier,monospace}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+#g{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;background:#000;overflow:hidden;container-type:inline-size;user-select:none}
+canvas#c{position:absolute;inset:0;width:100%;height:100%}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.1cqw;text-align:center;padding:3cqw;background:radial-gradient(ellipse at 50% 30%,#3a0d1c,#0a0510 72%);font-size:1.7cqw}
+.scr h1{font:9cqw/1 Creepster,serif;margin:0;color:#ff2a4a;text-shadow:0 0 2cqw #e0204a,0 0 5cqw #800;animation:fl 3s infinite}
+.scr h2{font:5cqw/1.1 Creepster,serif;margin:0;color:#ff3a5a;text-shadow:0 0 1.5cqw #a00}
+.scr p{max-width:70cqw;line-height:1.5;margin:0}
+.sub{color:#b89a8a;font-size:1.4cqw}
+@keyframes fl{0%,92%,96%,100%{opacity:1}94%{opacity:.4}98%{opacity:.7}}
+.b{font:inherit;font-size:2cqw;padding:.7cqw 2.6cqw;background:#1a0a12;color:var(--fg);border:.2cqw solid #7a1830;cursor:pointer;letter-spacing:.2cqw;transition:.15s}
+.b:hover:not(:disabled){background:#7a1830;box-shadow:0 0 2cqw var(--red)}
+.b:disabled{opacity:.3;cursor:default}
+.row{display:flex;gap:1cqw;align-items:center}
+.sm{font-size:1.5cqw;padding:.4cqw 1.4cqw}
+#cg{display:grid;grid-template-columns:repeat(6,1fr);gap:1cqw}
+.cd{display:flex;flex-direction:column;align-items:center;gap:.4cqw;border:.15cqw solid #4a1a2a;padding:.8cqw;background:#0b0814}
+.cd canvas{width:11cqw;height:11cqw}
+.cd span{font-size:1.2cqw;color:#b89a8a}
+#hud{position:absolute;inset:0;display:none;pointer-events:none;font-size:1.8cqw}
+#hl{position:absolute;left:2cqw;top:1.5cqw;color:#ffcf6b;text-shadow:0 0 1cqw #000}
+#hr{position:absolute;right:2cqw;top:1.5cqw;text-align:right;text-shadow:0 0 1cqw #000}
+#tm{font-size:3.2cqw;color:#fff}
+#al{position:absolute;left:0;right:0;top:7cqw;text-align:center;color:#ff3a3a;font-size:2.2cqw;text-shadow:0 0 1.5cqw #f00;animation:sh .15s infinite}
+@keyframes sh{50%{transform:translateX(.3cqw)}}
+#cb{position:absolute;left:0;right:0;bottom:7.5cqw;display:none;justify-content:center;gap:1cqw}
+#bb{position:absolute;left:0;right:0;bottom:1cqw;display:flex;justify-content:center;gap:1.2cqw}
+#hud button{pointer-events:auto;font:inherit;font-size:1.6cqw;background:rgba(10,5,16,.8);color:var(--fg);border:.15cqw solid #7a1830;padding:.5cqw 1.4cqw;cursor:pointer}
+#hud button.on{background:#7a1830;box-shadow:0 0 1.5cqw var(--red)}
+#hud button.ci{border-color:#2f8a55}
+</style></head><body>
+<div id="g">
+<canvas id="c"></canvas>
+<div id="hud"><div id="hl"></div><div id="hr"><span id="tm"></span><br><span id="pw"></span></div><div id="al"></div><div id="cb"></div>
+<div id="bb"><button data-k="a">[A] Lewe drzwi</button><button data-k="s">[S] Went</button><button data-k="d">[D] Prawe drzwi</button><button data-k="e" id="bf">[E] Błysk</button><button data-k="c">[C] Kamery</button></div></div>
+
+<div class="scr" id="menu" style="display:flex"><h1>Five Nights<br>at Gulczyk</h1>
+<p class="sub">Uwaga: gra zawiera bardzo głośne dźwięki i jumpscare’y.</p>
+<div class="row"><button class="b" id="play">Graj</button><button class="b" id="chb">Postacie</button><button class="b" id="rst">Resetuj postęp</button></div>
+<div class="row" id="nr"></div><p class="sub" id="ms"></p></div>
+
+<div class="scr" id="chars"><h2>Postacie</h2><p class="sub">Gra sama szuka plików okti.png, oziom.png, galczyk.png, julpan.png, niko.png i gulczyk.png obok pliku HTML.</p><div id="cg"></div><p class="sub" id="cn"></p><button class="b" id="chback">Wróć</button></div>
+<div class="scr" id="story"><h2 id="st"></h2><p id="stt"></p><button class="b" id="stb">Dalej</button></div>
+<div class="scr" id="over"><h2>Koniec nocy</h2><p id="ot"></p><div class="row"><button class="b" id="retry">Spróbuj ponownie</button><button class="b" id="tomenu">Menu</button></div></div>
+<div class="scr" id="fin"><h2>Nowy początek</h2><p>Świt. Dzieci wreszcie odeszły. Ale w poczcie czeka wiadomość: w Warszawie, przy ulicy Biedrońskiej, ma się otworzyć nowa restauracja. Logo na zaproszeniu znasz aż za dobrze.</p><button class="b" id="fb">Kontynuuj</button></div>
+<div class="scr" id="ctd"><h1>Ciąg dalszy<br>nastąpi...</h1><button class="b" id="tomenu2">Menu</button></div>
+</div>
+<script>
+const E=id=>document.getElementById(id),c=E('c'),x=c.getContext('2d');c.width=960;c.height=540;
+const CH={Okti:'#4aa3ff',Oziom:'#6bff7a',Galczyk:'#ffb347',Julpan:'#c77dff',Niko:'#ff5d8f',Gulczyk:'#ff2a2a'};
+const NIGHTS=[[['Okti','L',6]],[['Okti','L',5],['Oziom','R',4.5]],
+[['Okti','L',4],['Oziom','R',4],['Galczyk','V',6],['Julpan','L',3]],
+[['Okti','L',3],['Oziom','R',2.5],['Galczyk','V',5],['Julpan','L',2],['Niko','?',2]],[['Gulczyk','M',0]]];
+const G5={L:3,R:2,V:2.5,F:1.25},GB=[14,11,9,7.5,4],HRS=['12 AM','1 AM','2 AM','3 AM','4 AM','5 AM','6 AM'];
+const LAB={L:'LEWE DRZWI [A]',R:'PRAWE DRZWI [D]',V:'WENT [S]',F:'BŁYSK [E]'};
+const CN=['CAM 1 – LEWY KORYTARZ','CAM 2 – PRAWY KORYTARZ','CAM 3 – SZYB WENTYLACYJNY','CAM 4 – SCENA'];
+const STORY=[
+['Noc 1 przetrwana','Dostałeś pracę nocnego stróża w Pizzerii Gulczyk. W szufladzie leży pożółkły wycinek: „PGA Warszawa 2007. Z corocznego turnieju dla dzieci nie wróciło pięcioro uczestników.” Okti, najstarszy z nich, krąży pod lewymi drzwiami.'],
+['Noc 2 przetrwana','Pod biurkiem znajdujesz plakat turnieju. Pięć dzieci: Okti, Oziom, Julpan, Niko i Galczyk. Oziom przychodzi z prawej strony i chce wyjść, ale coś go tu trzyma. Ostatni raz widziano je, jak wchodziły do „strefy VIP” organizatora.'],
+['Noc 3 przetrwana','Galczyk pełza wentylacją, tą samą, w której chowały się wtedy dzieci. Julpan nie przestaje pukać. Na kasecie z monitoringu słychać, jak ktoś mówi: „Nikt ich nie będzie szukał, turniej się skończył.” Głos jest dziwnie znajomy.'],
+['Noc 4 przetrwana','Niko, najmłodszy, atakuje z losowych stron, bo zapomniał, którędy wyszedł. Znalazłeś akta: organizator PGA, Gulczyk, nigdy nie został oskarżony, a po 2007 roku pizzeria dostała nowych, bardzo realistycznych animatroników. Wiesz już, w czym są uwięzione dzieci.'],
+['Noc 5 przetrwana','Gulczyk to nie animatronik. To on, w ostatnim kostiumie, strzeże swojego sekretu. Błysk światła przypomina mu dzień, w którym zamknął drzwi sali. Gdy wschodzi słońce, dzieci wreszcie się uspokajają, a Gulczyk znika w ciemności. Ale nie na zawsze.']];
+let g=null,S={done:[]},IMG={},DATA={},AC,MG,DS,dr;
+try{S=JSON.parse(localStorage.getItem('fng'))||S}catch(e){}
+function save(){try{localStorage.setItem('fng',JSON.stringify(S))}catch(e){}}
+function setImg(n,u){const i=new Image();i.onload=drawPrev;i.src=u;IMG[n]=i}
+try{DATA=JSON.parse(localStorage.getItem('fngimg'))||{};for(const n in DATA)setImg(n,DATA[n])}catch(e){}
+for(const n in CH)if(!IMG[n])setImg(n,n.toLowerCase()+'.png');
+/* audio */
+function au(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();cp.threshold.value=-4;cp.ratio.value=20;MG=AC.createGain();MG.gain.value=1;MG.connect(cp);cp.connect(AC.destination);DS=AC.createWaveShaper();const cv=new Float32Array(512);for(let i=0;i<512;i++){const v=i/256-1;cv[i]=Math.tanh(v*6)}DS.curve=cv;DS.connect(MG)}if(AC.state=='suspended')AC.resume()}
+function tone(f1,f2,d,ty,v,dest){if(!AC)return;const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;o.type=ty;o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(v,t);gn.gain.linearRampToValueAtTime(0,t+d);o.connect(gn);gn.connect(dest||MG);o.start(t);o.stop(t+d)}
+function noise(d,v,dest){if(!AC)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),gn=AC.createGain();s.buffer=b;gn.gain.setValueAtTime(v,AC.currentTime);gn.gain.linearRampToValueAtTime(0,AC.currentTime+d);s.connect(gn);gn.connect(dest||MG);s.start()}
+function scream(){au();noise(1.6,2.5,DS);tone(300,1400,1.2,'sawtooth',1.5,DS);tone(150,900,1.4,'square',1.5,DS);tone(2000,500,1.0,'sawtooth',1.2,DS);tone(60,40,1.5,'sine',2,DS)}
+function startDrone(){if(!AC)return;dr=AC.createOscillator();const gn=AC.createGain();dr.type='sine';dr.frequency.value=52;gn.gain.value=.12;dr.connect(gn);gn.connect(MG);dr.start()}
+function stopDrone(){try{dr&&dr.stop()}catch(e){}dr=null}
+/* screens */
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.style.display=s.id==id?'flex':'none');E('hud').style.display=id=='none'?'block':'none'}
+function nextNight(){return Math.min(5,Math.max(0,...S.done)+1)}
+function menu(){show('menu');E('play').textContent=S.done.length?'Kontynuuj – noc '+nextNight():'Graj';
+const r=E('nr');r.innerHTML='';for(let n=1;n<=5;n++){const b=document.createElement('button');b.className='b sm';b.textContent='Noc '+n+(S.done.includes(n)?' ✓':'');b.disabled=n>nextNight()&&!S.done.includes(n);b.onclick=()=>start(n);r.appendChild(b)}
+E('ms').textContent=S.done.length?'Ukończone noce: '+[...S.done].sort().join(', '):'Przeżyj 5 nocy. Każda trwa 6 godzin (2 minuty).'}
+/* characters */
+function drawChar(q,n,cx,cy,s){const im=IMG[n];if(im&&im.complete&&im.naturalWidth){const r=im.naturalWidth/im.naturalHeight;q.drawImage(im,cx-s*r/2,cy-s/2,s*r,s);return}
+q.save();q.translate(cx,cy);const k=s/220;q.scale(k,k);q.fillStyle='#120d18';q.beginPath();q.roundRect(-60,20,120,100,24);q.fill();
+q.fillStyle=CH[n];q.beginPath();q.arc(-48,-62,22,0,7);q.arc(48,-62,22,0,7);q.fill();q.beginPath();q.arc(0,-25,68,0,7);q.fill();
+q.fillStyle='#000';[-26,26].forEach(e=>{q.beginPath();q.ellipse(e,-35,16,20,0,0,7);q.fill()});q.fillStyle='#fff';[-26,26].forEach(e=>{q.beginPath();q.arc(e,-35,6,0,7);q.fill()});
+q.strokeStyle='#000';q.lineWidth=5;q.beginPath();q.moveTo(-34,0);for(let i=0;i<8;i++)q.lineTo(-34+i*9.7,i%2?0:14);q.stroke();
+q.fillStyle='#fff';q.font='bold 24px sans-serif';q.textAlign='center';q.fillText(n,0,80);q.restore()}
+function cards(){const h=E('cg');Object.keys(CH).forEach(n=>{const d=document.createElement('label');d.className='cd';d.innerHTML=`<canvas width="120" height="120" data-n="${n}"></canvas><b>${n}</b>`;h.appendChild(d)});drawPrev()}
+function drawPrev(){document.querySelectorAll('#cg canvas').forEach(k=>{const q=k.getContext('2d');q.fillStyle='#0b0814';q.fillRect(0,0,120,120);drawChar(q,k.dataset.n,60,60,110)})}
+/* game */
+const gap=n=>GB[n-1]*(.7+Math.random()*.6);
+function start(n){au();show('none');const cb=E('cb');if(!cb.children.length)for(let i=0;i<4;i++){const b=document.createElement('button');b.className='ci';b.textContent='CAM '+(i+1);b.dataset.k=i+1;cb.appendChild(b)}
+g={n,t:0,pw:100,cl:{L:0,R:0,V:0},dp:{L:0,R:0,V:0},cam:false,ci:0,fc:0,fl:0,hr:0,js:null,lost:0,over:false,card:2.6,
+en:NIGHTS[n-1].map(([name,at,rt])=>({name,def:at,at,rt,st:'wait',t:gap(n)+3+Math.random()*3}))};startDrone();E('hl').textContent='NOC '+n}
+function repel(e,d){e.st='repel';e.t=d;tone(120,35,.3,'sine',.9)}
+function key(k){if(!g||g.over||g.js||g.card>0)return;au();
+if('asd'.includes(k)&&k){const d={a:'L',s:'V',d:'R'}[k];if(g.pw>0){g.cl[d]=g.cl[d]?0:1;tone(220,90,.15,'square',.3)}}
+else if(k=='e'){if(g.pw>0&&g.fc<=0){g.fc=1;g.fl=1;noise(.15,.4);for(const e of g.en)if(e.st=='door'&&e.at=='F')repel(e,.8)}}
+else if(k=='c'||k==' '){g.cam=!g.cam;tone(500,700,.08,'square',.15)}
+else if('1234'.includes(k)&&k){g.cam=true;g.ci=+k-1}}
+document.addEventListener('keydown',e=>{if(e.key==' ')e.preventDefault();key(e.key.toLowerCase())});
+E('hud').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();key(b.dataset.k)}});
+function upd(dt){if(!g)return;if(g.card>0){g.card-=dt;return}
+if(g.js){g.js.t+=dt;if(g.js.t>1.9&&!g.lost){g.lost=1;lose()}return}if(g.over)return;
+g.t+=dt;const h=Math.floor(g.t/20);if(h>g.hr){g.hr=h;tone(660,660,.5,'sine',.25)}if(g.t>=120){win();return}
+const nc=g.cl.L+g.cl.R+g.cl.V;g.pw-=(.2+nc*.45)*dt;if(g.pw<=0){g.pw=0;g.cl.L=g.cl.R=g.cl.V=0}
+g.fc=Math.max(0,g.fc-dt);g.fl=Math.max(0,g.fl-dt*3);for(const k in g.dp)g.dp[k]+=(g.cl[k]-g.dp[k])*Math.min(1,dt*9);
+for(const e of g.en){e.t-=dt;
+if(e.st=='wait'&&e.t<=0){e.st='lurk';e.t=1.5+Math.random()*1.5;if(e.name=='Gulczyk'){e.at='LRVF'[Math.random()*4|0];e.rt=G5[e.at]}else if(e.def=='?')e.at='LRV'[Math.random()*3|0]}
+else if(e.st=='lurk'&&e.t<=0){e.st='door';e.t=e.rt;if(e.at!='F'&&g.cl[e.at])repel(e,.8);else tone(880,880,.2,'square',.2)}
+else if(e.st=='door'){if(e.at!='F'&&g.cl[e.at])repel(e,.8);else if(e.t<=0){g.js={name:e.name,t:0};stopDrone();scream();return}}
+else if(e.st=='repel'&&e.t<=0){e.st='wait';e.t=gap(g.n)}}}
+function lose(){show('over');E('ot').textContent=g.js.name+' dopadł cię w nocy '+g.n+'. Spróbuj jeszcze raz.'}
+function win(){g.over=true;stopDrone();tone(523,784,1.2,'sine',.4);if(!S.done.includes(g.n))S.done.push(g.n);save();
+E('st').textContent=STORY[g.n-1][0];E('stt').textContent='6:00 AM. '+STORY[g.n-1][1];const n=g.n;E('stb').textContent=n<5?'Noc '+(n+1):'Dalej';E('stb').onclick=()=>n<5?start(n+1):show('fin');show('story')}
+/* drawing */
+function office(){const t=g.t;let gr=x.createLinearGradient(0,0,0,540);gr.addColorStop(0,'#1d1334');gr.addColorStop(1,'#0a0713');x.fillStyle=gr;x.fillRect(0,0,960,540);
+x.fillStyle='#3a1020';x.fillRect(290,35,380,72);x.strokeStyle='#ffcf6b';x.lineWidth=3;x.strokeRect(295,40,370,62);x.fillStyle='#ffcf6b';x.font='36px Creepster,serif';x.textAlign='center';x.fillText('PGA WARSZAWA 2007',480,85);
+Object.values(CH).slice(0,5).forEach((col,i)=>{x.save();x.translate(270+i*88,150);x.rotate((i-2)*.05);x.fillStyle='#d9cfa8';x.fillRect(0,0,66,48);x.fillStyle=col;x.beginPath();x.arc(33,24,12,0,7);x.fill();x.restore()});
+const fz=Math.sin(t*13)>.96?.5:1;
+function dd(k,x0){x.fillStyle='#07050c';x.fillRect(x0,110,200,360);let hg=x.createLinearGradient(x0,110,x0,470);hg.addColorStop(0,'#14101f');hg.addColorStop(1,'rgba(120,10,30,'+(.25*fz)+')');x.fillStyle=hg;x.fillRect(x0,110,200,360);
+let i=0;for(const e of g.en)if(e.st=='door'&&e.at==k&&g.dp[k]<.6){drawChar(x,e.name,x0+100+(i++%2?25:-25),330,300)}
+const h=360*g.dp[k];if(h>1){let sg=x.createLinearGradient(x0,0,x0+200,0);sg.addColorStop(0,'#5a6270');sg.addColorStop(.5,'#8a93a3');sg.addColorStop(1,'#4a515d');x.fillStyle=sg;x.fillRect(x0,110,200,h);x.fillStyle='rgba(0,0,0,.35)';for(let y=130;y<110+h;y+=30)x.fillRect(x0,y,200,4)}
+x.strokeStyle='#2b2440';x.lineWidth=12;x.strokeRect(x0-3,107,206,366)}
+dd('L',30);dd('R',730);
+x.fillStyle='#0c0914';x.fillRect(430,260,100,70);for(const e of g.en)if(e.st=='door'&&e.at=='V'&&g.dp.V<.6){drawChar(x,e.name,480,295,95)}
+if(g.dp.V>.02){x.fillStyle='#6a7280';x.fillRect(430,260,100,70*g.dp.V)}
+x.strokeStyle='#3a3350';x.lineWidth=5;x.strokeRect(430,260,100,70);x.lineWidth=2;for(let i=1;i<5;i++){x.beginPath();x.moveTo(430,260+i*14);x.lineTo(530,260+i*14);x.stroke()}
+gr=x.createLinearGradient(0,470,0,540);gr.addColorStop(0,'#1a1426');gr.addColorStop(1,'#07050c');x.fillStyle=gr;x.fillRect(0,470,960,70);
+x.fillStyle='#0d0a14';x.fillRect(380,420,200,50);x.fillStyle='#143a28';x.fillRect(390,425,180,38);x.fillStyle='#2f8a55';x.font='14px monospace';x.fillText('KAMERY [C]',480,449);
+x.save();x.translate(860,500);x.rotate(t*8);x.fillStyle='#555';for(let i=0;i<3;i++){x.rotate(2.09);x.fillRect(0,-5,32,10)}x.restore();
+const al=g.en.some(e=>e.st=='door');if(al){x.fillStyle='rgba(255,0,40,'+(.06+.05*Math.sin(t*14))+')';x.fillRect(0,0,960,540)}
+vig();if(g.pw<=0){x.fillStyle='rgba(0,0,0,.75)';x.fillRect(0,0,960,540);x.fillStyle='#f33';x.font='44px Creepster,serif';x.fillText('BRAK PRĄDU',480,280)}
+if(g.fl>0){x.fillStyle='rgba(255,255,255,'+g.fl+')';x.fillRect(0,0,960,540)}}
+function vig(){const v=x.createRadialGradient(480,270,200,480,270,620);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.8)');x.fillStyle=v;x.fillRect(0,0,960,540)}
+function cam(){const i=g.ci;x.fillStyle='#07100b';x.fillRect(0,0,960,540);const cx=i==0?360:i==1?600:480;x.strokeStyle='#2f6b45';x.lineWidth=2;
+if(i<3){let ww,hh;for(let k=0;k<10;k++){const s=1-k*.09;ww=(i==2?500:900)*s;hh=(i==2?300:520)*s;x.strokeRect(cx-ww/2,270-hh/2,ww,hh)}
+[[0,0],[960,0],[0,540],[960,540]].forEach(p=>{x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(cx+(p[0]?1:-1)*ww/2,270+(p[1]?1:-1)*hh/2);x.stroke()})}
+else{x.fillStyle='#1a0a10';x.fillRect(0,0,150,540);x.fillRect(810,0,150,540);x.fillStyle='#16301f';x.fillRect(100,350,760,40);let j=0;for(const e of g.en){if(e.st=='wait'){x.globalAlpha=.8;drawChar(x,e.name,200+j*140,270,170);x.globalAlpha=1}j++}}
+const loc={L:0,R:1,V:2,F:3};for(const e of g.en)if(e.st=='lurk'&&loc[e.at]==i)drawChar(x,e.name,i==3?480:cx,i==2?270:300,i==2?150:300);
+x.fillStyle='rgba(30,130,70,.2)';x.fillRect(0,0,960,540);x.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<540;y+=4)x.fillRect(0,y,960,2);
+x.fillStyle='rgba(200,255,220,.25)';for(let k=0;k<70;k++)x.fillRect(Math.random()*960,Math.random()*540,2+Math.random()*10,1);
+x.fillStyle='#e8ffe8';x.font='22px monospace';x.textAlign='left';x.fillText(CN[i],30,50);if((g.t*2|0)%2){x.fillStyle='#f33';x.fillText('● REC',830,50)}vig()}
+function draw(){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,960,540);if(!g||g.over)return;
+if(g.js){const j=g.js;x.fillStyle=(j.t*24|0)%2?'#500':'#000';x.fillRect(0,0,960,540);x.save();x.translate(480+(Math.random()-.5)*50,290+(Math.random()-.5)*50);drawChar(x,j.name,0,0,650+Math.min(1,j.t*4)*600);x.restore();return}
+if(g.card>0){x.fillStyle='#000';x.fillRect(0,0,960,540);x.fillStyle='#ff3a5a';x.textAlign='center';x.font='90px Creepster,serif';x.fillText('NOC '+g.n,480,260);x.fillStyle='#ddd';x.font='36px Special Elite,monospace';x.fillText('12:00 AM',480,320);return}
+g.cam?cam():office();
+E('tm').textContent=HRS[g.hr];E('pw').textContent='Prąd: '+Math.ceil(g.pw)+'%';
+E('al').innerHTML=g.en.filter(e=>e.st=='door').map(e=>`⚠ ${e.name}: ${LAB[e.at]} ${e.t.toFixed(1)}s`).join('<br>');
+document.querySelectorAll('#bb button').forEach(b=>{const k=b.dataset.k,m={a:'L',d:'R',s:'V'}[k];b.classList.toggle('on',m?!!g.cl[m]:k=='c'?g.cam:false)});
+E('bf').style.opacity=g.fc>0?.4:1;E('cb').style.display=g.cam?'flex':'none'}
+let last=performance.now();function loop(n){const dt=Math.min(.1,(n-last)/1000);last=n;upd(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+/* ui */
+E('play').onclick=()=>{au();start(nextNight())};E('chb').onclick=()=>{show('chars');drawPrev()};E('chback').onclick=menu;
+E('rst').onclick=function(){if(this.dataset.a){S={done:[]};save();delete this.dataset.a;this.textContent='Resetuj postęp';menu()}else{this.dataset.a=1;this.textContent='Na pewno? Kliknij jeszcze raz'}};
+E('retry').onclick=()=>start(g.n);E('tomenu').onclick=menu;E('tomenu2').onclick=menu;E('fb').onclick=()=>show('ctd');
+cards();menu();
+</script></body></html>

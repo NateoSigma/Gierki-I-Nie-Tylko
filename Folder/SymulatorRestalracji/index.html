@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Symulator Restauracji</title>
+  <meta name="claude:search" content="Gra przeglądarkowa o prowadzeniu restauracji z zapisem postępu. Wybierasz postać i imię, kupujesz składniki, gotujesz dania i obsługujesz klientów. Im szybciej podasz danie, tym wyższa ocena restauracji. Ciepły, kreskówkowy wygląd. Podobna do gier typu Diner Dash.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+
+  <style>
+  
+    :root {
+      --bg1: #1b1030;
+      --bg2: #3a1633;
+      --card: #241838cc;
+      --line: #ffffff1f;
+      --gold: #ffc14d;
+      --orange: #ff7a3d;
+      --green: #3ddc84;
+      --red: #ff5c6c;
+      --text: #fff6ea;
+      --mute: #b9a9cf;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Nunito', system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 10%, #5a2a55 0, transparent 45%),
+        radial-gradient(circle at 85% 90%, #7a3418 0, transparent 40%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .fun { font-family: 'Fredoka', system-ui, sans-serif; }
+    .hidden { display: none !important; }
+    .wrap { position: relative; z-index: 1; }
+
+    button {
+      font-family: inherit;
+      border: 0;
+      cursor: pointer;
+      font-weight: 800;
+      color: inherit;
+      transition: transform .15s, box-shadow .15s, filter .15s;
+    }
+    button:active { transform: scale(.96); }
+
+    .floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .floaters span { position: absolute; bottom: -60px; opacity: .13; animation: rise linear infinite; }
+    @keyframes rise { to { transform: translateY(-115vh) rotate(360deg); } }
+
+    #toasts {
+      position: fixed;
+      right: 16px;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+    }
+    .toast {
+      background: #fff6ea;
+      color: #2a1740;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      border-left: 6px solid var(--gold);
+      box-shadow: 0 10px 30px #0007;
+      animation: tin .3s, tout .4s 2.6s forwards;
+    }
+    .toast.good { border-color: var(--green); }
+    .toast.bad { border-color: var(--red); }
+    @keyframes tin { from { transform: translateX(60px); opacity: 0; } }
+    @keyframes tout { to { opacity: 0; transform: translateY(-10px); } }
+
+    .menu {
+      width: min(760px, 94%);
+      margin: 4vh auto;
+      padding: 36px 30px;
+      text-align: center;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: 0 30px 80px #0008, inset 0 1px #fff2;
+      animation: pop .5s;
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+
+    .logo { font-size: 64px; animation: bob 2.4s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+
+    h1 {
+      margin: 6px 0 4px;
+      font-size: clamp(32px, 6vw, 50px);
+      background: linear-gradient(90deg, var(--gold), var(--orange));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    h2 { margin: 8px 0 14px; font-size: 26px; }
+    .sub { color: var(--mute); margin: 0 0 22px; }
+
+    .genders { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+    .gcard {
+      padding: 22px 12px;
+      font-size: 18px;
+      background: linear-gradient(160deg, #ffffff14, #ffffff06);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+    }
+    .gcard .em { display: block; font-size: 56px; margin-bottom: 8px; }
+    .gcard:hover { transform: translateY(-6px); border-color: var(--gold); box-shadow: 0 14px 30px #ffc14d33; }
+
+    .names {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+      margin: 18px 0 24px;
+      max-height: 46vh;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .nbtn { padding: 12px 8px; font-size: 16px; background: #ffffff12; border: 1px solid var(--line); border-radius: 14px; }
+    .nbtn:hover { background: linear-gradient(135deg, var(--gold), var(--orange)); color: #2a1200; transform: translateY(-3px); }
+
+    .hero {
+      width: 130px; height: 130px;
+      margin: 6px auto 14px;
+      display: grid; place-items: center;
+      font-size: 74px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      background: radial-gradient(circle, #ffc14d55, #ffffff10);
+      box-shadow: 0 0 40px #ffc14d55;
+    }
+    .field {
+      width: min(340px, 100%);
+      margin: 8px 0 20px;
+      padding: 13px 16px;
+      font: 700 17px 'Nunito', sans-serif;
+      text-align: center;
+      color: var(--text);
+      background: #0004;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .field:focus { outline: 2px solid var(--gold); }
+
+    .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 14px 26px; font-size: 17px; border-radius: 16px; }
+    .primary { background: linear-gradient(135deg, var(--gold), var(--orange)); color: #2a1200; box-shadow: 0 8px 22px #ff7a3d55; }
+    .primary:hover { transform: translateY(-3px); filter: brightness(1.08); }
+    .ghost { background: #ffffff14; border: 1px solid var(--line); }
+    .ghost:hover { background: #ffffff24; }
+    .small { padding: 9px 16px; font-size: 14px; border-radius: 12px; }
+
+    .saveBox { margin-bottom: 22px; padding: 18px; border-radius: 20px; background: #3ddc8420; border: 1px solid #3ddc8466; }
+    .saveBox p { margin: 0 0 12px; }
+
+    .game { max-width: 1280px; margin: auto; padding: 16px; }
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 14px; }
+    .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .panel {
+      padding: 18px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 12px 36px #0005;
+    }
+    .panel h2 { font-size: 21px; margin: 0 0 12px; color: var(--gold); }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+    .me { display: flex; align-items: center; gap: 12px; }
+    .av { width: 54px; height: 54px; display: grid; place-items: center; font-size: 30px; border-radius: 50%; background: #ffc14d33; border: 2px solid var(--gold); }
+    .rname { font: 700 24px 'Fredoka'; color: var(--gold); cursor: pointer; border-bottom: 1px dashed #ffc14d66; }
+    .who { font-size: 13px; color: var(--mute); }
+    .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .chip { padding: 9px 16px; font: 500 18px 'Fredoka'; background: #0004; border: 1px solid var(--line); border-radius: 30px; }
+    .chip.bump { animation: bump .4s; }
+    @keyframes bump { 50% { transform: scale(1.18); background: #3ddc8444; } }
+    .stars { color: var(--gold); letter-spacing: 1px; }
+
+    .ing { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 7px; background: #ffffff0d; border-radius: 14px; }
+    .ing .e { font-size: 26px; }
+    .ing .n { flex: 1; font-weight: 800; }
+    .ing .n small { display: block; color: var(--mute); font-weight: 600; }
+    .buy { padding: 8px 12px; font-size: 14px; border-radius: 12px; background: linear-gradient(135deg, #3ddc84, #1fae63); color: #04230f; }
+    .buy:hover { transform: scale(1.07); }
+    .buy.no { filter: grayscale(1) brightness(.6); }
+
+    .dish { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 7px; font-size: 16px; text-align: left; background: #ffffff0d; border: 2px solid transparent; border-radius: 14px; }
+    .dish .p { margin-left: auto; color: var(--gold); font-family: Fredoka; }
+    .dish:hover { background: #ffffff1c; }
+    .dish.sel { border-color: var(--gold); background: #ffc14d22; }
+
+    .scene {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      min-height: 190px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #3b2342cc, #241838cc 70%);
+    }
+    .scene::after {
+      content: "";
+      position: absolute; left: 0; right: 0; bottom: 0;
+      height: 34px;
+      background: repeating-linear-gradient(90deg, #8b4a2b 0 60px, #7a3f24 60px 120px);
+      border-top: 4px solid #5c2e18;
+    }
+    .cust { position: relative; z-index: 1; align-self: end; margin-bottom: 22px; font-size: 84px; filter: drop-shadow(0 8px 6px #0006); animation: walk .6s ease-out; }
+    @keyframes walk { from { transform: translateX(-120px); opacity: 0; } }
+    .cust.angry { animation: shake .4s infinite; }
+    @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    .speech { position: relative; z-index: 1; margin-bottom: 34px; padding: 16px 18px; font: 500 19px 'Fredoka'; color: #2a1740; background: #fff6ea; border-radius: 20px; }
+    .speech::before { content: ""; position: absolute; left: -12px; top: 50%; transform: translateY(-50%); border: 12px solid transparent; border-left: 0; border-right-color: #fff6ea; }
+    .speech b { color: #d9480f; }
+
+    .pat { position: relative; z-index: 1; height: 10px; margin-top: -24px; overflow: hidden; background: #0003; border-radius: 8px; }
+    .pat i { display: block; height: 100%; width: 100%; background: var(--green); transition: width .25s linear, background .3s; }
+    .patHint { position: relative; z-index: 1; margin-top: 6px; font-size: 13px; color: var(--mute); }
+
+    .need { display: flex; gap: 8px; flex-wrap: wrap; min-height: 40px; margin: 8px 0 14px; }
+    .need span { padding: 6px 12px; font-weight: 800; background: #ffffff12; border-radius: 30px; }
+    .need span.ok { background: #3ddc8433; color: #9bffc4; }
+    .need span.bad { background: #ff5c6c33; color: #ffb0b8; }
+
+    .bar { height: 26px; margin-bottom: 14px; overflow: hidden; background: #0004; border: 1px solid var(--line); border-radius: 20px; }
+    .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(45deg, var(--orange) 0 12px, var(--gold) 12px 24px); transition: width .1s linear; }
+
+    .ready { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 7px; background: #ffffff0d; border-radius: 14px; }
+    .ready .n { flex: 1; font-weight: 800; }
+    .serve { padding: 8px 12px; font-size: 14px; border-radius: 12px; background: linear-gradient(135deg, var(--gold), var(--orange)); color: #2a1200; }
+    .serve.match { animation: glow 1s infinite; }
+    @keyframes glow { 50% { box-shadow: 0 0 18px var(--gold); } }
+    .empty { margin: 0; color: var(--mute); }
+
+    /* ----- statystyki ----- */
+    .stat { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+    .stat:last-child { border: 0; }
+
+    @media (max-width: 860px) {
+      .layout, .two { grid-template-columns: 1fr; }
+      .scene { grid-template-columns: 1fr; text-align: center; }
+      .cust { margin: 0 auto; }
+      .speech::before { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="floaters" id="floaters"></div>
+  <div id="toasts"></div>
+
+  <div class="wrap">
+
+    <div id="menuScreen" class="menu">
+      <div class="logo">🍔</div>
+      <h1>Symulator Restauracji</h1>
+      <p class="sub">Zbuduj swoje kulinarne imperium – od budki z burgerami do pięciu gwiazdek!</p>
+
+      <div id="saveBox" class="saveBox hidden">
+        <p id="saveInfo"></p>
+        <div class="row">
+          <button class="btn primary" onclick="loadGame()">▶️ Kontynuuj grę</button>
+          <button class="btn ghost" onclick="deleteSave()">🗑️ Usuń zapis</button>
+        </div>
+      </div>
+
+      <div id="genderScreen">
+        <h2>Wybierz, kim chcesz grać</h2>
+        <div class="genders">
+          <button class="gcard" onclick="chooseGender('Chłopak')"><span class="em">👨‍🍳</span>Chłopak</button>
+          <button class="gcard" onclick="chooseGender('Dziewczyna')"><span class="em">👩‍🍳</span>Dziewczyna</button>
+          <button class="gcard" onclick="chooseGender('Trans/Niebinarny')"><span class="em">🧑‍🍳</span>Trans/Niebinarny</button>
+        </div>
+      </div>
+
+      <div id="nameScreen" class="hidden">
+        <h2>Wybierz swoje imię</h2>
+        <div id="names" class="names"></div>
+        <button class="btn ghost" onclick="goBack()">← Wróć</button>
+      </div>
+
+      <div id="characterScreen" class="hidden">
+        <h2>Twoja postać</h2>
+        <div class="hero" id="heroAv"></div>
+        <p id="characterInfo" style="font-size:19px;margin:0"></p>
+        <input class="field" id="rnameInput" maxlength="24" placeholder="Nazwa Twojej restauracji">
+        <div class="row">
+          <button class="btn primary" onclick="startGame()">🍽️ Otwórz restaurację</button>
+          <button class="btn ghost" onclick="goBackToGender()">🔄 Zmień postać</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameScreen" class="hidden">
+      <div class="game">
+
+        <div class="panel topbar">
+          <div class="me">
+            <div class="av" id="gameAv"></div>
+            <div>
+              <div class="rname" id="restaurantName" onclick="changeRestaurantName()" title="Kliknij, aby zmienić nazwę"></div>
+              <div class="who" id="who"></div>
+            </div>
+          </div>
+          <div class="chips">
+            <div class="chip" id="moneyChip">💰 <span id="money">50</span> zł</div>
+            <div class="chip" title="Średnia z ostatnich 20 ocen klientów">
+              <span class="stars" id="ratingStars">☆☆☆☆☆</span> <span id="ratingNum">–</span>
+            </div>
+            <div class="chip">🏆 Poz. <span id="level">1</span></div>
+            <button class="btn ghost small" onclick="saveGame(true)">💾 Zapisz</button>
+            <button class="btn ghost small" onclick="exitToMenu()">🏠 Menu</button>
+          </div>
+        </div>
+
+        <div class="layout">
+
+          <div class="col">
+            <div class="panel"><h2>🛒 Sklep</h2><div id="shop"></div></div>
+            <div class="panel"><h2>🍴 Menu</h2><div id="menuList"></div></div>
+          </div>
+
+          <div class="col">
+
+            <div class="panel scene">
+              <div class="cust" id="custFace">🙂</div>
+              <div>
+                <div class="speech" id="customerSpeech">Czekamy na klienta…</div>
+                <div class="pat"><i id="patBar"></i></div>
+                <div class="patHint" id="patHint">Im szybciej podasz danie, tym lepsza ocena!</div>
+              </div>
+            </div>
+
+            <div class="two">
+              <div class="panel">
+                <h2>🔥 Kuchnia</h2>
+                <div class="need" id="requiredIngredients"><span>Wybierz danie z menu</span></div>
+                <div class="bar"><i id="progress"></i></div>
+                <button class="btn primary" style="width:100%" onclick="cookDish()">🔥 Ugotuj</button>
+              </div>
+              <div class="panel">
+                <h2>🍽️ Gotowe dania</h2>
+                <div id="readyDishes"><p class="empty">Nie masz jeszcze żadnych dań.</p></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h2>📊 Statystyki</h2>
+              <div class="stat"><span>👥 Obsłużeni klienci</span><b id="customersServed">0</b></div>
+              <div class="stat"><span>😤 Straceni klienci</span><b id="lost">0</b></div>
+              <div class="stat"><span>⭐ Liczba ocen</span><b id="ratingCount">0</b></div>
+              <div class="stat"><span>💵 Napiwki łącznie</span><b><span id="tips">0</span> zł</b></div>
+              <div class="stat"><span>🍽️ Dań w gotowości</span><b id="dishCount">0</b></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  
+    const names = {
+      "Chłopak": ["Adam", "Aleksander", "Andrzej", "Arkadiusz", "Filip", "Franek", "Grzegosz", "Janek", "Janusz", "Juljusz", "Kacper", "Kamil", "Karol", "Krzysztof", "Ksawery", "Marcel", "Marcin", "Mateusz", "Michał", "Natan", "Nataniel", "Oliwier", "Oskar", "Paweł", "Rafał", "Rafałek", "Sebastian", "Staniszław", "Staś", "Szymon", "Tadeusz", "Tomasz", "Tomek", "Wiktor", "Wojtek"],
+      "Dziewczyna": ["Agata", "Aleksandra", "Ania", "Anna", "Antonina", "Hania", "Julia", "Kalorina", "Kornelia", "Lena", "Maja", "Martyna", "Natalia", "Natalka", "Nela", "Pola", "Sylwia", "Wiktoria", "Zosia", "Zuzanna", "Zuzia"],
+      "Trans/Niebinarny": ["Aleks", "Andrea", "Kamilo", "Martono", "Taylor", "Wiktario"]
+    };
+
+    const avatars = { "Chłopak": "👨‍🍳", "Dziewczyna": "👩‍🍳", "Trans/Niebinarny": "🧑‍🍳" };
+
+    const INGREDIENTS = {
+      "Bułka":            { e: "🥖", p: 2 },
+      "Chleb":            { e: "🍞", p: 3 },
+      "Mięso z kurczaka": { e: "🍗", p: 5 },
+      "Pomidor":          { e: "🍅", p: 2 },
+      "Sałata":           { e: "🥬", p: 2 },
+      "Ser":              { e: "🧀", p: 4 },
+      "Tortilla":         { e: "🫓", p: 3 }
+    };
+
+    const DISHES = {
+      "Burger":        { e: "🍔", price: 18, time: 1.8, ing: { "Bułka": 1, "Mięso z kurczaka": 1, "Sałata": 1, "Pomidor": 1 } },
+      "Kanapka":       { e: "🥪", price: 12, time: 1.2, ing: { "Chleb": 1, "Ser": 1, "Pomidor": 1 } },
+      "Sałatka":       { e: "🥗", price: 15, time: 1.2, ing: { "Sałata": 2, "Pomidor": 1, "Ser": 1 } },
+      "Serowy Burger": { e: "🧀", price: 22, time: 2.0, ing: { "Bułka": 1, "Mięso z kurczaka": 1, "Ser": 2, "Sałata": 1 } },
+      "Rollo Kebab":   { e: "🌯", price: 20, time: 1.8, ing: { "Tortilla": 1, "Mięso z kurczaka": 1, "Sałata": 1, "Pomidor": 1 } }
+    };
+
+    const FACES = ["😀", "🧓", "👵", "🧔", "👩‍🦰", "👨‍🎓", "🧑‍🎤", "👴", "👱‍♀️", "🧑‍💼", "👩‍🔬", "🤠"];
+
+    const RATING_STEPS = [
+      { min: 0.75, stars: 5, label: "Błyskawiczna obsługa!" },
+      { min: 0.50, stars: 4, label: "Szybko i sprawnie" },
+      { min: 0.30, stars: 3, label: "Mogło być szybciej" },
+      { min: 0.15, stars: 2, label: "Trochę się naczekał" },
+      { min: 0,    stars: 1, label: "Czekał wieki…" }
+    ];
+    const RATING_WINDOW = 20;
+    const SAVE_KEY = "symulatorRestauracji_v1";
+
+    let inventory = {};
+    let prepared = {};
+    let ratings = [];
+    let selectedGender = "", selectedName = "", restName = "Moja Restauracja";
+    let money = 50, served = 0, lost = 0, tips = 0;
+    let selectedDish = "", cooking = false;
+    let order = null, patience = 0, maxPat = 45;
+    let tickTimer = null, autoSaveTimer = null, customerTimeout = null;
+    let gameRunning = false;
+
+    const $ = id => document.getElementById(id);
+
+    function resetState() {
+      inventory = {}; Object.keys(INGREDIENTS).forEach(k => inventory[k] = 0);
+      prepared = {};  Object.keys(DISHES).forEach(k => prepared[k] = 0);
+      ratings = []; money = 50; served = 0; lost = 0; tips = 0;
+      selectedDish = ""; cooking = false; order = null;
+    }
+
+    function createBackground() {
+      const icons = ["🍔", "🍕", "🥗", "🍟", "🌮", "🧀", "🍅", "🥖", "🍗", "🌯"];
+      for (let i = 0; i < 22; i++) {
+        const s = document.createElement("span");
+        s.textContent = icons[i % icons.length];
+        s.style.left = Math.random() * 100 + "%";
+        s.style.fontSize = (24 + Math.random() * 30) + "px";
+        s.style.animationDuration = (14 + Math.random() * 18) + "s";
+        s.style.animationDelay = (-Math.random() * 30) + "s";
+        $("floaters").appendChild(s);
+      }
+    }
+
+    function toast(text, kind = "") {
+      const d = document.createElement("div");
+      d.className = "toast " + kind;
+      d.textContent = text;
+      $("toasts").appendChild(d);
+      setTimeout(() => d.remove(), 3100);
+    }
+
+    function starsText(n) {
+      const full = Math.round(n);
+      return "★".repeat(full) + "☆".repeat(5 - full);
+    }
+
+    function ratingForPatience(fraction) {
+      return RATING_STEPS.find(s => fraction >= s.min);
+    }
+
+    function averageRating() {
+      const recent = ratings.slice(-RATING_WINDOW);
+      if (!recent.length) return null;
+      return recent.reduce((a, b) => a + b, 0) / recent.length;
+    }
+
+    function saveGame(manual = false) {
+      if (!gameRunning) return;
+      const data = {
+        selectedGender, selectedName, restName,
+        money, served, lost, tips, ratings, inventory, prepared,
+        savedAt: Date.now()
+      };
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        if (manual) toast("💾 Gra zapisana!", "good");
+      } catch (e) {
+        if (manual) toast("Nie udało się zapisać gry w tej przeglądarce.", "bad");
+      }
+    }
+
+    function readSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function showSaveBox() {
+      const s = readSave();
+      $("saveBox").classList.toggle("hidden", !s);
+      if (!s) return;
+      const avg = s.ratings && s.ratings.length
+        ? starsText(s.ratings.slice(-RATING_WINDOW).reduce((a, b) => a + b, 0) / Math.min(s.ratings.length, RATING_WINDOW))
+        : "brak ocen";
+      $("saveInfo").innerHTML =
+        `Znaleziono zapis: <strong>${s.restName}</strong> (${s.selectedName}) · ` +
+        `💰 ${s.money} zł · 👥 ${s.served} klientów · ${avg}`;
+    }
+
+    function loadGame() {
+      const s = readSave();
+      if (!s) return;
+      resetState();
+      selectedGender = s.selectedGender;
+      selectedName = s.selectedName;
+      restName = s.restName;
+      money = s.money; served = s.served; lost = s.lost; tips = s.tips;
+      ratings = s.ratings || [];
+      Object.assign(inventory, s.inventory);
+      Object.assign(prepared, s.prepared);
+      launchGame(`Witaj z powrotem, ${selectedName}!`);
+    }
+
+    function deleteSave() {
+      if (!confirm("Na pewno usunąć zapis gry?")) return;
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      showSaveBox();
+    }
+
+    function exitToMenu() {
+      saveGame();
+      clearInterval(tickTimer);
+      clearInterval(autoSaveTimer);
+      clearTimeout(customerTimeout);
+      gameRunning = false;
+      $("gameScreen").classList.add("hidden");
+      $("menuScreen").classList.remove("hidden");
+      goBackToGender();
+      $("nameScreen").classList.add("hidden");
+      showSaveBox();
+    }
+
+    function chooseGender(gender) {
+      selectedGender = gender;
+      $("genderScreen").classList.add("hidden");
+      $("nameScreen").classList.remove("hidden");
+
+      const container = $("names");
+      container.innerHTML = "";
+      names[gender].forEach(name => {
+        const b = document.createElement("button");
+        b.textContent = name;
+        b.className = "nbtn";
+        b.onclick = () => chooseName(name);
+        container.appendChild(b);
+      });
+    }
+
+    function chooseName(name) {
+      selectedName = name;
+      $("nameScreen").classList.add("hidden");
+      $("characterScreen").classList.remove("hidden");
+      $("heroAv").textContent = avatars[selectedGender];
+      $("characterInfo").innerHTML = `👤 Imię: <strong>${name}</strong><br>🧑 Typ: <strong>${selectedGender}</strong>`;
+      $("rnameInput").value = "Moja Restauracja";
+    }
+
+    function goBack() {
+      $("nameScreen").classList.add("hidden");
+      $("genderScreen").classList.remove("hidden");
+    }
+
+    function goBackToGender() {
+      $("characterScreen").classList.add("hidden");
+      $("genderScreen").classList.remove("hidden");
+    }
+
+    function startGame() {
+      resetState();
+      restName = $("rnameInput").value.trim() || "Moja Restauracja";
+      launchGame(`Witaj, ${selectedName}! Kup składniki i ugotuj pierwsze danie.`);
+    }
+
+    function launchGame(welcome) {
+      $("menuScreen").classList.add("hidden");
+      $("gameScreen").classList.remove("hidden");
+      $("gameAv").textContent = avatars[selectedGender];
+      $("who").textContent = `Szef kuchni: ${selectedName} · ${selectedGender}`;
+      $("restaurantName").textContent = "🍽️ " + restName;
+
+      gameRunning = true;
+      buildShop();
+      buildMenu();
+      refreshAll();
+      toast(welcome, "good");
+
+      clearTimeout(customerTimeout);
+      customerTimeout = setTimeout(newCustomer, 1200);
+      tickTimer = setInterval(tick, 250);
+      autoSaveTimer = setInterval(() => saveGame(), 10000);
+      saveGame();
+    }
+
+    function changeRestaurantName() {
+      const n = prompt("Podaj nową nazwę restauracji:", restName);
+      if (n && n.trim()) {
+        restName = n.trim();
+        $("restaurantName").textContent = "🍽️ " + restName;
+        saveGame();
+      }
+    }
+
+    function buildShop() {
+      $("shop").innerHTML = Object.entries(INGREDIENTS).map(([name, o]) => `
+        <div class="ing">
+          <span class="e">${o.e}</span>
+          <span class="n">${name}<small>Masz: <b id="amt-${name}">0</b></small></span>
+          <button class="buy" id="buy-${name}" onclick="buyIngredient('${name}')">${o.p} zł</button>
+        </div>`).join("");
+    }
+
+    function buildMenu() {
+      $("menuList").innerHTML = Object.entries(DISHES).map(([name, d]) => `
+        <button class="dish" id="dish-${name}" onclick="selectDish('${name}')">
+          <span style="font-size:26px">${d.e}</span>${name}<span class="p">${d.price} zł</span>
+        </button>`).join("");
+    }
+
+    function refreshAll() {
+      updateMoney(false);
+      updateInventory();
+      updateRating();
+      updatePrepared();
+    }
+
+    function updateMoney(animate = true) {
+      $("money").textContent = money;
+      $("level").textContent = 1 + Math.floor(served / 5);
+      $("customersServed").textContent = served;
+      $("lost").textContent = lost;
+      $("tips").textContent = tips;
+      for (const n in inventory) $("buy-" + n).classList.toggle("no", money < INGREDIENTS[n].p);
+      if (animate) {
+        const chip = $("moneyChip");
+        chip.classList.remove("bump");
+        void chip.offsetWidth;
+        chip.classList.add("bump");
+      }
+    }
+
+    function updateInventory() {
+      for (const n in inventory) $("amt-" + n).textContent = inventory[n];
+      if (selectedDish) selectDish(selectedDish);
+    }
+
+    function updateRating() {
+      const avg = averageRating();
+      $("ratingStars").textContent = avg === null ? "☆☆☆☆☆" : starsText(avg);
+      $("ratingNum").textContent = avg === null ? "–" : avg.toFixed(1);
+      $("ratingCount").textContent = ratings.length;
+    }
+
+    function buyIngredient(name) {
+      const price = INGREDIENTS[name].p;
+      if (money < price) { toast("Nie masz wystarczająco pieniędzy!", "bad"); return; }
+      money -= price;
+      inventory[name]++;
+      updateMoney();
+      updateInventory();
+    }
+
+    function selectDish(dish) {
+      selectedDish = dish;
+      document.querySelectorAll(".dish").forEach(b => b.classList.remove("sel"));
+      $("dish-" + dish).classList.add("sel");
+      $("requiredIngredients").innerHTML = Object.entries(DISHES[dish].ing).map(([n, amount]) => {
+        const ok = inventory[n] >= amount;
+        return `<span class="${ok ? "ok" : "bad"}">${INGREDIENTS[n].e} ${n} ${inventory[n]}/${amount}</span>`;
+      }).join("");
+    }
+
+    function cookDish() {
+      if (cooking) return;
+      if (!selectedDish) { toast("Najpierw wybierz danie z menu!", "bad"); return; }
+
+      const recipe = DISHES[selectedDish].ing;
+      for (const n in recipe) {
+        if (inventory[n] < recipe[n]) { toast(`Brakuje składnika: ${n}!`, "bad"); return; }
+      }
+      for (const n in recipe) inventory[n] -= recipe[n];
+      updateInventory();
+
+      cooking = true;
+      const dish = selectedDish;
+      const bar = $("progress");
+      const step = 100 / (DISHES[dish].time * 10);
+      let progress = 0;
+
+      const interval = setInterval(() => {
+        progress += step;
+        bar.style.width = Math.min(progress, 100) + "%";
+        if (progress >= 100) {
+          clearInterval(interval);
+          cooking = false;
+          bar.style.width = "0%";
+          prepared[dish]++;
+          updatePrepared();
+          toast(`${DISHES[dish].e} ${dish} gotowe!`, "good");
+          saveGame();
+        }
+      }, 100);
+    }
+
+    function updatePrepared() {
+      let total = 0, html = "";
+      for (const d in prepared) {
+        const amount = prepared[d];
+        if (amount <= 0) continue;
+        total += amount;
+        html += `
+          <div class="ready">
+            <span style="font-size:26px">${DISHES[d].e}</span>
+            <span class="n">${d} ×${amount}</span>
+            <button class="serve ${order === d ? "match" : ""}" onclick="serveDish('${d}')">Podaj</button>
+          </div>`;
+      }
+      $("readyDishes").innerHTML = total ? html : '<p class="empty">Nie masz jeszcze żadnych dań.</p>';
+      $("dishCount").textContent = total;
+    }
+
+    function newCustomer() {
+      if (!gameRunning) return;
+      const keys = Object.keys(DISHES);
+      order = keys[Math.floor(Math.random() * keys.length)];
+
+      const level = 1 + Math.floor(served / 5);
+      maxPat = Math.max(22, 50 - level * 4);
+      patience = maxPat;
+
+      const face = $("custFace");
+      face.textContent = FACES[Math.floor(Math.random() * FACES.length)];
+      face.className = "cust";
+      $("customerSpeech").innerHTML = `Dzień dobry! Poproszę <b>${DISHES[order].e} ${order}</b> (${DISHES[order].price} zł)!`;
+      $("patHint").textContent = "Im szybciej podasz danie, tym lepsza ocena!";
+      updatePrepared();
+    }
+
+    function tick() {
+      if (!order) return;
+      patience -= 0.25;
+
+      const fraction = Math.max(0, patience / maxPat);
+      const bar = $("patBar");
+      bar.style.width = (fraction * 100) + "%";
+      bar.style.background = fraction > 0.55 ? "var(--green)" : fraction > 0.25 ? "var(--gold)" : "var(--red)";
+      $("custFace").classList.toggle("angry", fraction < 0.25);
+      $("patHint").textContent = `Obecna ocena za obsługę: ${starsText(ratingForPatience(fraction).stars)}`;
+
+      if (patience <= 0) customerLeaves();
+    }
+
+    function customerLeaves() {
+      lost++;
+      ratings.push(1);
+      order = null;
+      $("customerSpeech").textContent = "Za długo czekam, idę stąd! 😠";
+      $("patHint").textContent = "Ocena: ★☆☆☆☆";
+      toast("Klient wyszedł niezadowolony! Ocena: 1 ⭐", "bad");
+      updateMoney();
+      updateRating();
+      updatePrepared();
+      saveGame();
+      customerTimeout = setTimeout(newCustomer, 1800);
+    }
+
+    function serveDish(dish) {
+      if (!order) { toast("Nie ma teraz klienta!", "bad"); return; }
+      if (dish !== order) { toast(`Klient zamówił ${order}, a nie ${dish}!`, "bad"); return; }
+
+      prepared[dish]--;
+
+      const fraction = Math.max(0, patience / maxPat);
+      const rate = ratingForPatience(fraction);
+      const base = DISHES[dish].price;
+      const tip = Math.round(base * 0.5 * fraction);
+
+      ratings.push(rate.stars);
+      money += base + tip;
+      tips += tip;
+      served++;
+
+      toast(`${starsText(rate.stars)} ${rate.label} +${base + tip} zł${tip ? ` (w tym ${tip} zł napiwku)` : ""}`, rate.stars >= 3 ? "good" : "bad");
+      $("customerSpeech").textContent = rate.stars >= 4 ? "Pyszne i szybko, dziękuję! 😍" : "Dziękuję… 😐";
+      order = null;
+
+      updateMoney();
+      updateRating();
+      updatePrepared();
+      saveGame();
+      customerTimeout = setTimeout(newCustomer, 1500);
+    }
+
+    createBackground();
+    resetState();
+    showSaveBox();
+    window.addEventListener("beforeunload", () => saveGame());
+  </script>
+</body>
+</html>
