@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pet Simulator 99 — ulepszona wersja</title>
+<style>
+:root{--bg:#101426;--panel:#1b2340;--panel2:#252f52;--gold:#ffd65a;--text:#f4f6ff;--muted:#aeb8d8;--accent:#7c9cff;--green:#62e6a5;--pink:#ff8ec7}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:radial-gradient(circle at top,#27345e 0,#101426 55%);color:var(--text);min-height:100vh;padding:22px}
+main{max-width:1100px;margin:auto}header{text-align:center;margin:10px 0 22px}h1{color:var(--gold);font-size:clamp(28px,5vw,44px);margin:8px}header p{color:var(--muted);margin:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat,.panel{background:rgba(27,35,64,.94);border:1px solid #3a4773;border-radius:16px;padding:16px;box-shadow:0 8px 25px #0003}.stat strong{display:block;font-size:clamp(19px,3vw,26px);color:var(--gold);margin-top:5px;overflow-wrap:anywhere}.stat span{color:var(--muted);font-size:14px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:16px 0 22px}button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;font-size:15px;cursor:pointer;background:var(--accent);color:#101426;transition:transform .12s,filter .12s}button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.42;cursor:not-allowed;transform:none}.primary{background:var(--gold)}.green{background:var(--green)}.pink{background:var(--pink)}.muted{background:#465276;color:white}.small{padding:7px 10px;font-size:13px}
+.panel{margin:16px 0}.panel h2{margin:0 0 13px;color:var(--gold);font-size:21px}.sub{color:var(--muted);font-size:13px;margin-top:-5px}.notice{min-height:26px;color:var(--green);font-weight:bold;text-align:center;margin:10px 0}.pet-grid,.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.pet-card{background:var(--panel2);border:1px solid #465580;border-radius:13px;padding:12px;text-align:center;min-width:0}.pet-card img{width:90px;height:90px;object-fit:contain;display:block;margin:0 auto 5px}.pet-card .name{font-weight:bold;min-height:36px;display:flex;align-items:center;justify-content:center}.pet-card .meta{font-size:13px;color:var(--muted);margin:4px 0}.pet-card button{margin-top:7px;width:100%}.rarity-Basic{color:#393939}.rarity-Rare{color:#61ff00}.rarity-Epic{color:#860481}.rarity-Legendary{color:#fbff4c}.rarity-Mythic{color:#ff0000}.rarity-Eternal{color:#0093ff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.tabs button.active{background:var(--gold)}.hidden{display:none!important}.bar{height:9px;background:#11182d;border-radius:20px;overflow:hidden;margin:10px 0}.bar>div{height:100%;background:linear-gradient(90deg,#65e6a5,#ffd65a);width:0}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.empty{color:var(--muted);text-align:center;padding:20px}.footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:600px){body{padding:12px}.stats{grid-template-columns:1fr}.stat{padding:12px}.pet-grid,.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main>
+<header><h1>🐾 Pet Simulator 99</h1><p>Zbieraj zwierzaki, zakładaj je i rozwijaj swoją kolekcję!</p></header>
+<section class="stats">
+ <div class="stat"><span>💵 Monety</span><strong id="money">0</strong></div>
+ <div class="stat"><span>💎 Diamenty</span><strong id="gems">0</strong></div>
+ <div class="stat"><span>🥚 Otwarte jajka</span><strong id="eggsOpened">0</strong></div>
+</section>
+<div class="actions">
+ <button class="green" id="workBtn">Pracuj 💵</button><button class="primary" id="hatchBtn">Otwórz jajko 🥚</button>
+ <button class="muted" id="saveBtn">Zapisz grę 💾</button><button class="pink" id="resetBtn">Reset gry ↻</button>
+</div>
+<div class="notice" id="notice" aria-live="polite">Powodzenia! Otwórz pierwsze jajko.</div>
+<section class="panel"><div class="row"><h2>🥚 Jajko startowe</h2><strong id="eggCost">Koszt: 60 💵</strong></div><div class="sub">Szanse na rzadkości: Basic 70% · Rare 23% · Epic 5,89% · Legendary 1% · Mythic 0,1% · Eternal 0,01%</div><div class="bar"><div id="progress"></div></div><div class="sub" id="nextHint">Następne jajko będzie droższe o 20 💵.</div><div id="lastPet" class="notice"></div></section>
+<div class="tabs"><button class="active" data-tab="collection">🎒 Kolekcja</button><button data-tab="equipped">⭐ Założone</button><button data-tab="shop">🛒 Sklep</button><button data-tab="statsPanel">📊 Statystyki</button><button data-tab="rewards">🎁 Nagrody</button></div>
+<section class="panel tab-panel" id="collection"><div class="row"><h2>Twoje pety</h2><span class="sub" id="collectionCount"></span></div><div id="pets" class="pet-grid"></div></section>
+<section class="panel tab-panel hidden" id="equipped"><div class="row"><h2>Założone pety</h2><strong id="equippedCount">0/5</strong></div><div class="sub">Maksymalnie 5 zwierzaków jednocześnie. Każdy zwiększa zarobek z pracy.</div><div id="equippedPets" class="pet-grid"></div></section>
+<section class="panel tab-panel hidden" id="shop"><h2>🛒 Sklep</h2><p class="sub">Kupuj wyłącznie pety Basic i Rare za diamenty albo odblokuj automatyczne zarabianie.</p><div class="row" style="margin:12px 0"><div><b>🤖 Auto Farm</b><div class="sub">Automatycznie pracuje co sekundę.</div></div><button id="autoFarmBtn">Kup za 10 000 💵</button></div><h2 style="margin-top:22px">Pety za diamenty</h2><div id="shopPets" class="shop-grid"></div></section>
+<section class="panel tab-panel hidden" id="rewards">
+  <h2>🎁 Codzienna nagroda</h2>
+  <p class="sub">Odbierz darmowe monety i diamenty raz na 24 godziny.</p>
+  <div class="row"><strong id="dailyStatus">Nagroda czeka!</strong><button class="green" id="dailyBtn">Odbierz nagrodę 🎁</button></div>
+  <h2 style="margin-top:22px">🏆 Osiągnięcia</h2>
+  <p class="sub">Wykonuj zadania i zdobywaj dodatkowe diamenty.</p>
+  <div id="achievements" class="shop-grid"></div>
+ </section>
+ <section class="panel tab-panel hidden" id="statsPanel"><h2>📊 Twoje postępy</h2><div class="row"><span>Łącznie zarobione monety</span><b id="totalEarned">0</b></div><div class="row"><span>Łącznie wydane diamenty</span><b id="totalSpent">0</b></div><div class="row"><span>Posiadane różne pety</span><b id="uniquePets">0</b></div><div class="row"><span>Najrzadszy zdobyty pet</span><b id="rarestPet">—</b></div></section>
+<div class="footer">Postęp zapisuje się automatycznie w tej przeglądarce. 🐾</div>
+</main>
+<script>
+
+const rarities = [
+      { name: "Basic", chance: 70 },
+      { name: "Rare", chance: 23 },
+      { name: "Epic", chance: 5.89 },
+      { name: "Legendary", chance: 1 },
+      { name: "Mythic", chance: 0.1 },
+      { name: "Eternal", chance: 0.01 }
+    ];
+	
+const allPets = [
+      { name: "Cat", earn: 0.1, rarity: "Basic", img: "Cat.png", gemCost:1, gemEarn:0 },
+      { name: "Dog", earn: 0.1, rarity: "Basic", img: "Dog.png", gemCost:1, gemEarn:0 },
+      { name: "Camel", earn: 0.24, rarity: "Basic", img: "Camel.png", gemCost:1, gemEarn:0 },
+      { name: "Flamingo", earn: 0.32, rarity: "Basic", img: "Flamingo.png", gemCost:1, gemEarn:0 },
+      { name: "Cow", earn: 0.4, rarity: "Basic", img: "Cow.png", gemCost:1, gemEarn:0 },
+      { name: "Pig", earn: 0.42, rarity: "Basic", img: "Pig.png", gemCost:1, gemEarn:0 },
+      { name: "Panda", earn: 0.44, rarity: "Basic", img: "Panda.png", gemCost:1, gemEarn:0 },
+	  { name: "Turtle", earn: 0.5, rarity: "Basic", img: "Turtle.png", gemCost:1, gemEarn:0 },
+      { name: "Snow Dog", earn: 0.6, rarity: "Basic", img: "SnowDog.png", gemCost:1, gemEarn:0 },
+      { name: "Ladybug", earn: 0.64, rarity: "Basic", img: "Ladybug.png", gemCost:1, gemEarn:0 },
+      { name: "Bear", earn: 0.7, rarity: "Basic", img: "Bear.png", gemCost:1, gemEarn:0 },
+      { name: "Fox", earn: 0.7, rarity: "Basic", img: "Fox.png", gemCost:1, gemEarn:0 },
+      { name: "Turkey", earn: 0.72, rarity: "Basic", img: "Turkey.png", gemCost:1, gemEarn:0 },
+	  { name: "Super Cat", earn: 1, rarity: "Basic", img: "SuperCat.png", gemCost:1, gemEarn:0 },
+      { name: "Corgi", earn: 1.05, rarity: "Basic", img: "Corgi.png", gemCost:2, gemEarn:0 },
+      { name: "Lamb", earn: 1.08, rarity: "Basic", img: "Lamb.png", gemCost:2, gemEarn:0 },
+      { name: "Llama", earn: 1.1, rarity: "Basic", img: "Llama.png", gemCost:2, gemEarn:0 },
+      { name: "Monkey", earn: 1.12, rarity: "Basic", img: "Monkey.png", gemCost:2, gemEarn:0 },
+      { name: "Reaper", earn: 1.3, rarity: "Basic", img: "Reaper.png", gemCost:2, gemEarn:0 },
+      { name: "Black Bear", earn: 1.4, rarity: "Basic", img: "BlackBear.png", gemCost:2, gemEarn:0 },
+      { name: "Chick", earn: 1.42, rarity: "Basic", img: "Chick.png", gemCost:2, gemEarn:0 },
+      { name: "Horse", earn: 1.5, rarity: "Basic", img: "Horse.png", gemCost:3, gemEarn:0 },
+	  
+	  
+      { name: "Humble Hen", earn: 1.52, rarity: "Rare", img: "HumbleHen.png", gemCost:3, gemEarn:0 },
+	  { name: "Squirrel", earn: 1.54, rarity: "Rare", img: "Squirrel.png", gemCost:3, gemEarn:0 },
+      { name: "Raccoon", earn: 1.57, rarity: "Rare", img: "Raccoon.png", gemCost:3, gemEarn:0 },
+      { name: "Bunny", earn: 1.6, rarity: "Rare", img: "Bunny.png", gemCost:3, gemEarn:0 },
+      { name: "Dalmatian", earn: 1.64, rarity: "Rare", img: "Dalmatian.png", gemCost: 3, gemEarn:0 },
+	  { name: "Hot Dog", earn: 1.67, rarity: "Rare", img: "HotDog.png", gemCost: 3, gemEarn:0 },
+      { name: "Axolotl", earn: 1.7, rarity: "Rare", img: "Axolotl.png", gemCost:3, gemEarn:0 },
+      { name: "Capybara", earn: 1.75, rarity: "Rare", img: "Capybara.png", gemCost:3, gemEarn:0 },
+      { name: "Exquisite Cat", earn: 1.82, rarity: "Rare", img: "ExquisiteCat.png", gemCost:3, gemEarn:0 },
+      { name: "Happy Rock", earn: 2, rarity: "Rare", img: "HappyRock.png", gemCost:4, gemEarn:0 },
+      { name: "Dominus Infernus", earn: 2.2, rarity: "Rare", img: "DominusInfernus.png", gemCost:4, gemEarn:0 },
+      { name: "Googly Cat", earn: 2.8, rarity: "Rare", img: "GooglyCat.png", gemCost:5, gemEarn:0 },
+      { name: "Ducky", earn: 2.84, rarity: "Rare", img: "Ducky.png", gemCost:5, gemEarn:0 },
+      { name: "Pineapple Monkey", earn: 2.9, rarity: "Rare", img: "PineappleMonkey.png", gemCost:5, gemEarn:0 },
+      { name: "Chicken", earn: 3, rarity: "Rare", img: "Chicken.png", gemCost:6, gemEarn:0 },
+      { name: "Scorpion", earn: 3.13, rarity: "Rare", img: "Scorpion.png", gemCost:6, gemEarn:0 },
+      { name: "Deer", earn: 3.2, rarity: "Rare", img: "Deer.png", gemCost:6, gemEarn:0 },
+      { name: "White Bunny", earn: 3.2, rarity: "Rare", img: "WhiteBunny.png", gemCost:6, gemEarn:0 },
+	  { name: "Red Dragon", earn: 3.26, rarity: "Rare", img: "RedDragon.png", gemCost:6, gemEarn:0 },
+      { name: "Sad Cat", earn: 3.36, rarity: "Rare", img: "SadCat.png", gemCost:6, gemEarn:0 },
+      { name: "Peacock", earn: 3.4, rarity: "Rare", img: "Peacock.png", gemCost:6, gemEarn:0 },
+      { name: "Kitsune Fox", earn: 3.6, rarity: "Rare", img: "KitsuneFox.png", gemCost:7, gemEarn:0 },
+      { name: "Hacked Cat", earn: 3.86, rarity: "Rare", img: "HackedCat.png", gemCost:7, gemEarn:0 },
+      { name: "Elephant", earn: 4, rarity: "Rare", img: "Elephant.png", gemCost:8, gemEarn:0 },
+	  
+	  
+      { name: "Bee", earn: 4.13, rarity: "Epic", img: "Bee.png", gemCost:8, gemEarn:1 },
+      { name: "Error Cat", earn: 4.4, rarity: "Epic", img: "ErrorCat.png", gemCost:8, gemEarn:1 },
+      { name: "Dino Cat", earn: 5, rarity: "Epic", img: "DinoCat.png", gemCost:10, gemEarn:1 },
+      { name: "Cupcake", earn: 5.2, rarity: "Epic", img: "Cupcake.png", gemCost:11, gemEarn:1 },
+      { name: "Dragon", earn: 5.3, rarity: "Epic", img: "Dragon.png", gemCost:11, gemEarn:1 },
+      { name: "Parrot", earn: 6, rarity: "Epic", img: "Parrot.png", gemCost:12, gemEarn:1 },
+      { name: "Tiger", earn: 6.2, rarity: "Epic", img: "Tiger.png", gemCost:13, gemEarn:1 },
+      { name: "Snowman", earn: 6.4, rarity: "Epic", img: "Snowman.png", gemCost:13, gemEarn:1 },
+      { name: "Kawaii Cat", earn: 6.72, rarity: "Epic", img: "KawaiiCat.png", gemCost:14, gemEarn:1 },
+      { name: "Scarecrow Cat", earn: 7, rarity: "Epic", img: "ScarecrowCat.png", gemCost:14, gemEarn:1 },
+      { name: "Hydra Axolotl", earn: 7.2, rarity: "Epic", img: "HydraAxolotl.png", gemCost:14, gemEarn:1 },
+      { name: "Hydra", earn: 7.5, rarity: "Epic", img: "Hydra.png", gemCost:15, gemEarn:1 },
+      { name: "Patchwork Bunny", earn: 8, rarity: "Epic", img: "PatchworkBunny.png", gemCost:16, gemEarn:0 },
+      { name: "Noob", earn: 8.72, rarity: "Epic", img: "Noob.png", gemCost:17, gemEarn:1 },
+      { name: "Neon Cat", earn: 9, rarity: "Epic", img: "NeonCat.png", gemCost:18, gemEarn:1 },
+	  
+	  
+      { name: "Dominus Astra", earn: 9.32, rarity: "Legendary", img: "DominusAstra.png", gemCost:19, gemEarn:2 },
+      { name: "Crystal Bat", earn: 9.5, rarity: "Legendary", img: "CrystalBat.png", gemCost:19, gemEarn:2 },
+      { name: "Matrix Monkey", earn: 10, rarity: "Legendary", img: "MatrixMonkey.png", gemCost:20, gemEarn:2 },
+      { name: "Agony", earn: 10.3, rarity: "Legendary", img: "Agony.png", gemCost:21, gemEarn:2 },
+      { name: "Willow Wisp", earn: 13, rarity: "Legendary", img: "WillowWisp.png", gemCost:26, gemEarn:2 },
+	  
+	  
+      { name: "Evil Computer", earn: 20.1, rarity: "Mythic", img: "EvilComputer.png", gemCost:40, gemEarn:3 },
+	  { name: "Grim Reaper", earn: 22, rarity: "Mythic", img: "GrimReaper.png", gemCost:44, gemEarn:3 },
+	  
+	  
+      { name: "Plague Dragon", earn: 26.3, rarity: "Eternal", img: "PlagueDragon.png", gemCost:52, gemEarn:4 },
+	  { name: "Angelus", earn: 26.7, rarity: "Eternal", img: "Angelus.png", gemCost:53, gemEarn:4 },
+    ];
+	
+const SAVE_KEY='petSimulator99_save_v2';
+const defaults=()=>({money:0,gems:0,pets:{},equipped:[],eggCost:60,eggsOpened:0,autoFarm:false,workLevel:0,totalEarned:0,totalSpent:0,lastDaily:0,claimedAchievements:[]});
+let game=defaults(); let autoTimer=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>{if(n>=1e12)return (n/1e12).toFixed(2)+'T';if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(2)+'K';return Number(n).toFixed(2)};
+const rarityRank={Basic:1,Rare:2,Epic:3,Legendary:4,Mythic:5,Eternal:6};
+function notify(msg){$('notice').textContent=msg;}
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(game));localStorage.setItem('money',game.money);localStorage.setItem('gems',game.gems);localStorage.setItem('pets',JSON.stringify(game.pets));localStorage.setItem('equipped',JSON.stringify(game.equipped));localStorage.setItem('eggCost',game.eggCost);localStorage.setItem('eggsOpened',game.eggsOpened);localStorage.setItem('autoFarm',String(game.autoFarm));}catch(e){notify('Nie udało się zapisać gry — sprawdź ustawienia przeglądarki.');}}
+function loadGame(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Nieprawidłowy zapis');
+      game = {...defaults(), ...saved};
+    } else if (localStorage.getItem('money') !== null) {
+      game = {...defaults(),
+        money: Number(localStorage.getItem('money')) || 0,
+        gems: Number(localStorage.getItem('gems')) || 0,
+        pets: JSON.parse(localStorage.getItem('pets') || '{}'),
+        equipped: JSON.parse(localStorage.getItem('equipped') || '[]'),
+        eggCost: Number(localStorage.getItem('eggCost')) || 60,
+        eggsOpened: Number(localStorage.getItem('eggsOpened')) || 0,
+        autoFarm: localStorage.getItem('autoFarm') === 'true'
+      };
+    }
+  } catch(e) {
+    game = defaults();
+    notify('Zapis był uszkodzony — rozpoczęto nową grę.');
+  }
+  game.money = Math.max(0, Number(game.money) || 0);
+  game.gems = Math.max(0, Math.floor(Number(game.gems) || 0));
+  game.eggCost = Math.max(60, Number(game.eggCost) || 60);
+  game.eggsOpened = Math.max(0, Math.floor(Number(game.eggsOpened) || 0));
+  game.totalEarned = Math.max(0, Number(game.totalEarned) || 0);
+  game.totalSpent = Math.max(0, Number(game.totalSpent) || 0);
+  game.autoFarm = Boolean(game.autoFarm);
+  if (!game.pets || typeof game.pets !== 'object' || Array.isArray(game.pets)) game.pets = {};
+  const cleanPets = {};
+  for (const [name, pet] of Object.entries(game.pets)) {
+    const original = allPets.find(p => p.name === name);
+    if (!original || !pet || typeof pet !== 'object') continue;
+    const count = Math.max(0, Math.floor(Number(pet.count) || 0));
+    if (count > 0) cleanPets[name] = {...original, count};
+  }
+  game.pets = cleanPets;
+  game.equipped = Array.isArray(game.equipped) ? game.equipped.slice(0, 5).filter(p =>
+    p && typeof p === 'object' && allPets.some(x => x.name === p.name)
+  ).map(p => ({...allPets.find(x => x.name === p.name)})) : [];
+  game.workLevel = 0;
+  game.lastDaily = Math.max(0, Number(game.lastDaily) || 0);
+  game.claimedAchievements = Array.isArray(game.claimedAchievements)
+    ? game.claimedAchievements.filter(x => typeof x === 'string') : [];
+}
+function work(){let gain=1;game.equipped.forEach(p=>gain+=Number(p.earn)||0);game.money+=gain;game.totalEarned+=gain;render();saveGame();}
+function hatch(){if(game.money<game.eggCost){notify('Masz za mało monet na jajko!');return;}game.money-=game.eggCost;game.eggsOpened++;game.eggCost+=20;let roll=Math.random()*100,cum=0,rarity='Basic';for(const r of rarities){cum+=r.chance;if(roll<cum){rarity=r.name;break;}}const choices=allPets.filter(p=>p.rarity===rarity);if(!choices.length){notify('Błąd losowania. Spróbuj ponownie.');return;}const pet=choices[Math.floor(Math.random()*choices.length)];if(!game.pets[pet.name])game.pets[pet.name]={...pet,count:0};game.pets[pet.name].count++;game.gems+=pet.gemEarn||0;$('lastPet').innerHTML='🎉 Wylosowano: <b class="rarity-'+pet.rarity+'">'+pet.name+' ('+pet.rarity+')</b>'+(pet.gemEarn?' · +'+pet.gemEarn+' 💎':'');notify('Gratulacje! Nowy pet dołączył do kolekcji.');render();saveGame();}
+function equip(name){if(game.equipped.length>=5){notify('Możesz założyć maksymalnie 5 petów!');return;}const pet=game.pets[name];if(!pet||pet.count<1)return;pet.count--;game.equipped.push({...pet});render();saveGame();notify('Założono: '+name);}
+function unequip(i){const p=game.equipped[i];if(!p)return;if(!game.pets[p.name])game.pets[p.name]={...p,count:0};game.pets[p.name].count++;game.equipped.splice(i,1);render();saveGame();}
+function sellPet(name){
+  const pet=game.pets[name];
+  if(!pet||pet.count<1){notify('Nie masz tego peta do sprzedania.');return;}
+  const value=Math.max(5,Math.round((Number(pet.earn)||0)*10));
+  pet.count--;
+  if(pet.count<=0)delete game.pets[name];
+  game.money+=value;
+  game.totalEarned+=value;
+  notify('Sprzedano '+name+' za '+fmt(value)+' 💵!');
+  render();saveGame();
+}
+function buyPet(name){const p=allPets.find(x=>x.name===name&&['Basic','Rare'].includes(x.rarity));if(!p||game.gems<p.gemCost){notify('Masz za mało diamentów!');return;}game.gems-=p.gemCost;game.totalSpent+=p.gemCost;if(!game.pets[name])game.pets[name]={...p,count:0};game.pets[name].count++;render();saveGame();notify('Kupiono: '+name+'!');}
+function buyAuto(){if(game.autoFarm){notify('Auto Farm jest już odblokowany.');return;}if(game.money<10000){notify('Potrzebujesz 10 000 monet.');return;}game.money-=10000;game.autoFarm=true;saveGame();render();notify('Auto Farm odblokowany!');startAuto();}
+function renderPets(){const entries=Object.values(game.pets).filter(p=>p.count>0).sort((a,b)=>b.earn-a.earn);$('collectionCount').textContent=entries.reduce((s,p)=>s+p.count,0)+' szt. · '+entries.length+' gatunków';$('pets').innerHTML=entries.length?'':'<div class="empty">Nie masz jeszcze petów. Otwórz jajko! 🥚</div>';entries.forEach(p=>{$('pets').insertAdjacentHTML('beforeend',card(p,`<button class="small green" data-equip="${escapeAttr(p.name)}">Załóż</button><button class="small pink" data-sell="${escapeAttr(p.name)}">Sprzedaj za ${fmt(Math.max(5,Math.round(p.earn*10)))} 💵</button>`));});}
+function renderEquipped(){ $('equippedCount').textContent=game.equipped.length+'/5';$('equippedPets').innerHTML=game.equipped.length?'':'<div class="empty">Nie masz założonych petów.</div>';game.equipped.forEach((p,i)=>$('equippedPets').insertAdjacentHTML('beforeend',card(p,`<button class="small pink" data-unequip="${i}">Zdejmij</button>`)));}
+function card(p,button){return `<article class="pet-card"><img src="${escapeAttr(p.img)}" alt="${escapeAttr(p.name)}" onerror="this.style.display='none'"><div class="name rarity-${p.rarity}">${escapeHtml(p.name)}</div><div class="meta">${p.rarity} · x${Number(p.earn).toFixed(2)}</div><div class="meta">Ilość: ${p.count??1}</div>${button}</article>`;}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}const escapeAttr=escapeHtml;
+function renderShop(){const bought=game.autoFarm;$('autoFarmBtn').textContent=bought?'Kupiono ✓':'Kup za 10 000 💵';$('autoFarmBtn').disabled=bought;$('shopPets').innerHTML='';allPets.filter(p=>['Basic','Rare'].includes(p.rarity)).forEach(p=>{const owned=game.pets[p.name]?.count||0;$('shopPets').insertAdjacentHTML('beforeend',`<article class="pet-card"><img src="${escapeAttr(p.img)}" alt="${escapeAttr(p.name)}" onerror="this.style.display='none'"><div class="name rarity-${p.rarity}">${escapeHtml(p.name)}</div><div class="meta">${p.rarity} · x${p.earn}</div><div class="meta">Cena: ${p.gemCost} 💎 · Masz: ${owned}</div><button class="small" data-buy="${escapeAttr(p.name)}" ${game.gems<p.gemCost?'disabled':''}>Kup</button></article>`);});}
+const achievementList = [
+  {id:'eggs5', title:'Pierwsze kroki', desc:'Otwórz 5 jajek', reward:5, test:()=>game.eggsOpened>=5},
+  {id:'eggs25', title:'Łowca jajek', desc:'Otwórz 25 jajek', reward:15, test:()=>game.eggsOpened>=25},
+  {id:'pets10', title:'Mała kolekcja', desc:'Zdobądź 10 petów', reward:8, test:()=>Object.values(game.pets).reduce((s,p)=>s+(p.count||0),0)+game.equipped.length>=10},
+  {id:'pets25', title:'Kolekcjoner', desc:'Zdobądź 25 petów', reward:20, test:()=>Object.values(game.pets).reduce((s,p)=>s+(p.count||0),0)+game.equipped.length>=25},
+  {id:'money1000', title:'Pierwszy tysiąc', desc:'Zarób 1 000 monet łącznie', reward:10, test:()=>game.totalEarned>=1000},
+  {id:'rare', title:'Rzadki okaz', desc:'Zdobądź dowolnego peta Rare', reward:10, test:()=>Object.values(game.pets).some(p=>p.rarity==='Rare'&&p.count>0)||game.equipped.some(p=>p.rarity==='Rare')}
+];
+function claimDaily(){
+  const now=Date.now(), wait=24*60*60*1000;
+  if(game.lastDaily && now-game.lastDaily<wait){notify('Dzisiejsza nagroda jest już odebrana.');return;}
+  const coins=250+Math.min(1750,game.eggsOpened*10);
+  const gems=5+Math.min(20,Math.floor(game.eggsOpened/5));
+  game.money+=coins; game.gems+=gems; game.totalEarned+=coins; game.lastDaily=now;
+  notify('Odebrano nagrodę: '+fmt(coins)+' 💵 i '+gems+' 💎!');
+  render(); saveGame();
+}
+function renderRewards(){
+  const remaining=24*60*60*1000-(Date.now()-game.lastDaily);
+  const ready=!game.lastDaily||remaining<=0;
+  $('dailyBtn').disabled=!ready;
+  $('dailyBtn').textContent=ready?'Odbierz nagrodę 🎁':'Wróć później ⏳';
+  $('dailyStatus').textContent=ready?'Nagroda czeka!':'Następna nagroda za '+Math.ceil(remaining/3600000)+' godz.';
+  $('achievements').innerHTML='';
+  achievementList.forEach(a=>{
+    const done=a.test(), claimed=game.claimedAchievements.includes(a.id);
+    const button=claimed?'Odebrano ✓':done?'Odbierz '+a.reward+' 💎':'Zablokowane 🔒';
+    $('achievements').insertAdjacentHTML('beforeend',`<article class="pet-card"><div class="name">${escapeHtml(a.title)}</div><div class="meta">${escapeHtml(a.desc)}</div><div class="meta">Nagroda: ${a.reward} 💎</div><button class="small" data-achievement="${a.id}" ${!done||claimed?'disabled':''}>${button}</button></article>`);
+  });
+}
+function claimAchievement(id){
+  const a=achievementList.find(x=>x.id===id);
+  if(!a||game.claimedAchievements.includes(id)||!a.test())return;
+  game.claimedAchievements.push(id);game.gems+=a.reward;
+  notify('Osiągnięcie: '+a.title+'! +'+a.reward+' 💎');
+  render();saveGame();
+}
+function renderStats(){ $('totalEarned').textContent=fmt(game.totalEarned)+' 💵';$('totalSpent').textContent=fmt(game.totalSpent)+' 💎';$('uniquePets').textContent=Object.values(game.pets).filter(p=>p.count>0).length;const rare=Object.values(game.pets).sort((a,b)=>(rarityRank[b.rarity]||0)-(rarityRank[a.rarity]||0))[0];$('rarestPet').textContent=rare?rare.name+' ('+rare.rarity+')':'—';}
+function render(){ $('money').textContent=fmt(game.money);$('gems').textContent=fmt(game.gems);$('eggsOpened').textContent=game.eggsOpened;$('eggCost').textContent='Koszt: '+fmt(game.eggCost)+' 💵';$('hatchBtn').textContent='Otwórz jajko 🥚 ('+fmt(game.eggCost)+' 💵)';$('progress').style.width=Math.min(100,game.money/game.eggCost*100)+'%';$('nextHint').textContent=game.money>=game.eggCost?'Stać Cię na kolejne jajko!':'Brakuje '+fmt(game.eggCost-game.money)+' 💵 do kolejnego jajka.';renderPets();renderEquipped();renderShop();renderStats();renderRewards();}
+function startAuto(){if(autoTimer)clearInterval(autoTimer);if(game.autoFarm)autoTimer=setInterval(work,1000);}
+$('workBtn').addEventListener('click',work);$('hatchBtn').addEventListener('click',hatch);$('saveBtn').addEventListener('click',()=>{saveGame();notify('Gra została zapisana! 💾');});$('autoFarmBtn').addEventListener('click',buyAuto);$('dailyBtn').addEventListener('click',claimDaily);
+$('resetBtn').addEventListener('click',()=>{if(confirm('Na pewno zresetować całą grę? Tego nie można cofnąć.')){if(autoTimer)clearInterval(autoTimer);localStorage.removeItem(SAVE_KEY);['money','gems','pets','equipped','eggCost','eggsOpened','autoFarm'].forEach(k=>localStorage.removeItem(k));game=defaults();$('lastPet').textContent='';render();notify('Gra zresetowana. Miłej zabawy!');}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.equip)equip(b.dataset.equip);if(b.dataset.unequip!==undefined)unequip(Number(b.dataset.unequip));if(b.dataset.buy)buyPet(b.dataset.buy);if(b.dataset.sell)sellPet(b.dataset.sell);if(b.dataset.achievement)claimAchievement(b.dataset.achievement);});
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.tab-panel').forEach(x=>x.classList.toggle('hidden',x.id!==btn.dataset.tab));}));
+loadGame();render();startAuto();window.addEventListener('beforeunload',saveGame);
+</script>
+</body>
+</html>
