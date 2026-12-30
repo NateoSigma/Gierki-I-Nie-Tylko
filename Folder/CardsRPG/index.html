@@ -253,6 +253,43 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
   .battleArea { flex-direction: column; align-items: center; }
   .button { width: 90%; }
 }
+
+/* SKRZYNKI */
+#boxList{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:10px 0 24px}
+.boxTile{width:130px;padding:12px 6px;border:2px solid var(--c);border-radius:12px;background:#111a;text-align:center}
+.boxTile.empty{opacity:.4}
+.box{position:relative;width:64px;height:48px;margin:18px auto 8px;background:linear-gradient(#0003,#0008),var(--c);border-radius:4px 4px 10px 10px}
+.box::before{content:"";position:absolute;left:-5px;right:-5px;top:-14px;height:16px;background:var(--c);border-radius:6px;box-shadow:inset 0 -4px #0005;transition:.35s}
+.box::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:bold 26px sans-serif;color:#fff;text-shadow:0 0 6px #000}
+#boxOverlay{position:fixed;inset:0;z-index:9998;display:none;place-items:center;overflow:hidden;text-align:center;color:#fff;background:#000e}
+#boxStage{position:relative;z-index:2}
+#boxStage .box{transform-origin:center;margin:60px auto;scale:2}
+#boxStage .open::before{transform:translateY(-70px) rotate(-30deg);opacity:0}
+#boxPrize img{width:150px;height:150px;object-fit:contain;border:3px solid var(--c);border-radius:14px;box-shadow:0 0 35px var(--c);animation:prize .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes prize{from{transform:scale(0) rotate(-180deg)}}
+.b1{animation:b1 .5s 2}.b2{animation:b2 .6s 3}.b3{animation:b3 1.1s 2 ease-in-out}.b4{animation:b4 2.8s}
+.b5{animation:b4 3.4s,b1 .25s 14}.b6{animation:b6 .18s 22}.b7{animation:b7 4.8s ease-in}.b8{animation:b8 6s}
+@keyframes b1{25%{rotate:-8deg}75%{rotate:8deg}}
+@keyframes b2{40%{translate:0 -45px}70%{scale:2.3 1.7}}
+@keyframes b3{50%{rotate:y 360deg;scale:2.5}100%{rotate:y 720deg}}
+@keyframes b4{70%{translate:0 -60px;scale:2.8;filter:drop-shadow(0 0 40px var(--c))}}
+@keyframes b6{25%{translate:-12px 4px;rotate:-10deg}75%{translate:12px -4px;rotate:10deg;filter:brightness(2)}}
+@keyframes b7{80%{rotate:1800deg;scale:.3;filter:brightness(3)}100%{rotate:2160deg;scale:3}}
+@keyframes b8{20%{translate:0 -90px}45%{rotate:y 1080deg;scale:3}70%{rotate:1440deg;scale:1}90%{scale:4;filter:brightness(5) drop-shadow(0 0 60px #fff)}}
+.rays{position:absolute;inset:-60%;background:repeating-conic-gradient(var(--c) 0 6deg,transparent 6deg 20deg);opacity:.25;animation:turn 9s linear infinite;mask:radial-gradient(#000,transparent 60%)}
+.rays.rainbow{background:repeating-conic-gradient(#f44 0 8deg,#000 8deg 14deg,#fd4 14deg 22deg,#000 22deg 28deg,#4cf 28deg 36deg,#000 36deg 42deg);opacity:.45;animation-duration:4s}
+@keyframes turn{to{transform:rotate(360deg)}}
+.ring{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;border:5px solid var(--c);border-radius:50%;animation:ring 1s ease-out forwards}
+@keyframes ring{to{transform:scale(12);opacity:0}}
+.spark{position:absolute;left:50%;top:50%;font-size:22px;color:var(--c);animation:spark 1.4s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) rotate(360deg);opacity:0}}
+.drop{position:absolute;top:-30px;color:var(--c);animation:fall 2.5s linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+.flash{position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--c);animation:flash .7s forwards}
+@keyframes flash{to{opacity:0}}
+.quake{animation:b1 .1s 8,quake .12s 8}
+@keyframes quake{50%{translate:9px -9px}}
+#boxToast{position:fixed;top:12px;left:50%;translate:-50%;z-index:10001;background:#111;color:#fff;border:2px solid #ffd54a;border-radius:10px;padding:10px 16px;display:none}
 </style>
 </head>
 <body>
@@ -265,6 +302,9 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
     <div id="caseResult"></div>
   </div>
 </div>
+
+<div id="boxOverlay"></div>
+<div id="boxToast"></div>
 
 <div id="createScreen" class="screen active">
   <div class="start-panel">
@@ -305,6 +345,8 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 
 <!-- ✅ EKWIPUNEK -->
 <div id="inventoryScreen" class="screen">
+  <h2>📦 Skrzynki</h2>
+  <div id="boxList"></div>
   <h2>Twoje karty</h2>
   
   <div class="container">
@@ -775,6 +817,7 @@ function saveGame() {
     name: player.name,
     coins: player.coins,
     cards: player.cards,
+    boxes: player.boxes || {},
     // Drużyna jest tablicą nazw kart, nie obiektów.
     team: [...player.team],
     stats: player.stats || {},
@@ -801,6 +844,7 @@ function loadGame() {
     player.name = typeof save.name === "string" ? save.name : "";
     player.coins = Number.isFinite(Number(save.coins)) ? Math.max(0, Number(save.coins)) : 0;
     player.cards = Array.isArray(save.cards) ? save.cards.filter(c => c && typeof c.name === "string") : [];
+    player.boxes = save.boxes && typeof save.boxes === "object" ? save.boxes : {};
     player.stats = save.stats && typeof save.stats === "object" ? save.stats : {};
     // Zachowaj powtórzenia tej samej karty, ale nie więcej niż wynosi jej liczba.
     const teamUsage = Object.create(null);
@@ -1700,6 +1744,7 @@ player = {
    EKWIPUNEK I DRUŻYNA
    ===================================================== */
 function goInventory() {
+  renderBoxes();
   renderInventory();
   renderTeam();
   switchScreen("lobbyScreen", "inventoryScreen");
@@ -2061,6 +2106,114 @@ function openCaseAnimation(finalCard, eligiblePool = [finalCard]) {
 }
 
 /* =====================================================
+   SKRZYNKI
+   ===================================================== */
+// rzadkość: [szansa w % po pokonaniu przeciwnika, czas animacji w ms, ikona efektu]
+const BOXES = {
+  Basic: [50, 1000, "•"], Rare: [32, 1800, "✦"], Unprecedented: [20, 2200, "◆"], Epic: [10, 2800, "✸"],
+  Legendary: [2, 3400, "★"], Mythic: [0.1, 4000, "🔥"], Eternal: [0.01, 4800, "∞"], Celestial: [0.007, 6000, "✨"]
+};
+let boxBusy = false, boxTimers = [], toastTimer = 0;
+
+function rollBoxDrops() {
+  const won = [];
+  enemyUnits.forEach(u => {
+    const r = u.card.rarity;
+    if (u.card.currentHP > 0 || !BOXES[r] || Math.random() * 100 >= BOXES[r][0]) return;
+    player.boxes = player.boxes || {};
+    player.boxes[r] = (player.boxes[r] || 0) + 1;
+    won.push(r + " Box");
+  });
+  if (!won.length) return;
+  const toast = document.getElementById("boxToast");
+  toast.textContent = "📦 Zdobyto: " + won.join(", ");
+  toast.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.style.display = "none", 3000);
+}
+
+function renderBoxes() {
+  document.getElementById("boxList").innerHTML = Object.keys(BOXES).map(r => {
+    const n = (player.boxes || {})[r] || 0;
+    return `<div class="boxTile ${n ? "" : "empty"}" style="--c:${RARITY_COLORS[r]}">
+      <div class="box"></div><b>${r} Box</b><br>×${n}<br>
+      <button class="button" ${n ? "" : "disabled"} onclick="openBox('${r}')">Otwórz</button></div>`;
+  }).join("");
+}
+
+function boxSound(freq, time = .15) {
+  try {
+    caseAudio = caseAudio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = caseAudio.createOscillator(), g = caseAudio.createGain(), t = caseAudio.currentTime;
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + time);
+    o.connect(g); g.connect(caseAudio.destination); o.start(); o.stop(t + time);
+  } catch (e) {}
+}
+
+function boxFx(cls, text = "", style = "") {
+  const el = document.createElement("div");
+  el.className = cls; el.textContent = text; el.style.cssText = style;
+  document.getElementById("boxOverlay").appendChild(el);
+}
+
+function openBox(rarity) {
+  if (boxBusy || !(player.boxes || {})[rarity]) return;
+  let pool = allCards.filter(c => c.rarity === rarity && c.type !== "human" && !getFusionCardNames().has(c.name));
+  if (!pool.length) pool = allCards.filter(c => c.rarity === rarity);
+  if (!pool.length) return alert("Brak postaci o tej rzadkości.");
+  const card = pool[Math.floor(Math.random() * pool.length)];
+
+  boxBusy = true;
+  player.boxes[rarity]--;
+  addPackCardToCollection(card);
+  saveGame();               // nagroda zapisana od razu
+  renderInventory(); renderBoxes();
+
+  const tier = Object.keys(BOXES).indexOf(rarity) + 1;
+  const [, duration, icon] = BOXES[rarity];
+  const overlay = document.getElementById("boxOverlay");
+  overlay.style.setProperty("--c", RARITY_COLORS[rarity]);
+  overlay.innerHTML = `<div id="boxStage"><h2>${rarity} Box</h2><div class="box b${tier}"></div><div id="boxPrize"></div></div>`;
+  overlay.style.display = "grid";
+
+  if (tier >= 5) boxFx("rays" + (tier === 8 ? " rainbow" : ""));
+  if (tier >= 6) for (let i = 0; i < (tier - 5) * 20; i++)
+    boxFx("drop", icon, `left:${Math.random() * 100}%;animation-delay:${Math.random() * 3}s`);
+
+  const later = (fn, ms) => boxTimers.push(setTimeout(fn, ms));
+  for (let i = 0; i < tier * 3; i++) later(() => boxSound(180 + i * 35), i * duration / (tier * 3));
+  // od Epic: fale uderzeniowe w trakcie ładowania
+  if (tier >= 4) for (let i = 1; i < tier - 1; i++) later(() => boxFx("ring"), i * duration / (tier - 1));
+
+  later(() => {
+    const stage = document.getElementById("boxStage");
+    stage.querySelector(".box").classList.add("open");
+    if (tier >= 3) boxFx("ring");
+    if (tier >= 4) boxFx("flash");
+    if (tier === 8) [300, 600].forEach(ms => later(() => { boxFx("flash"); boxFx("ring"); }, ms));
+    if (tier >= 6) stage.classList.add("quake");
+    for (let i = 0; i < (tier - 1) * 14; i++) {
+      const a = Math.random() * 6.28, d = 80 + Math.random() * (100 + tier * 40);
+      boxFx("spark", icon, `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px`);
+    }
+    [523, 659, 784, 1047].slice(0, Math.ceil(tier / 2)).forEach((f, i) => later(() => boxSound(f, .5), i * 130));
+    later(() => {
+      stage.querySelector(".box").style.display = "none";
+      document.getElementById("boxPrize").innerHTML = `<img src="${card.img}" alt="">
+        <h2 style="color:${RARITY_COLORS[rarity]}">${card.name}</h2><p>${rarity}</p>
+        <button class="button" onclick="clickSound(); closeBox()">✔ Odbierz</button>`;
+    }, 350);
+  }, duration);
+}
+
+function closeBox() {
+  boxTimers.forEach(clearTimeout); boxTimers = []; boxBusy = false;
+  const overlay = document.getElementById("boxOverlay");
+  overlay.style.display = "none"; overlay.innerHTML = "";
+}
+
+/* =====================================================
    POJEDYNEK
    ===================================================== */
 let battleRunning = false;
@@ -2278,6 +2431,7 @@ function endBattle(message) {
   const endedId = battleId;
   battleRunning = false;
   isChallengeBattle = false;
+  rollBoxDrops();
 
   const log = document.getElementById("battleLog");
 
