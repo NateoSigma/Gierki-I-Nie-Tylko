@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karciana RPG</title>
 <style>
 /* =====================================================
@@ -68,7 +69,7 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 }
 .subtitle { opacity: .8; margin-bottom: 22px; }
 #lobbyScreen .button { min-width: 210px; }
-#inventory, #team, #potionsList, #fusionList, #questList, #challengeList {
+#inventory, #team, #fusionList, #questList, #challengeList {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
 }
 #indexList { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -118,12 +119,35 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 .card[data-rarity="Upgrade"]     { border: 3px solid #8b3600; animation: upgradeGlow 1.2s infinite alternate; }
 .card[data-rarity="Boss"]        { border: 3px solid #7a0062; animation: bossGlow 1.2s infinite alternate; }
 .card[data-rarity="Boss"]::after { content: "👑"; position: absolute; top: 5px; right: 8px; font-size: 18px; }
-.card[data-rarity="Legendary"]::before, .card[data-rarity="Mythic"]::before,
-.card[data-rarity="Eternal"]::before, .card[data-rarity="Exclusive"]::before {   /* holograficzny błysk */
+.caseCard { position: relative; overflow: hidden; }
+:is(.card, .caseCard):is([data-rarity="Legendary"], [data-rarity="Mythic"], [data-rarity="Eternal"], [data-rarity="Celestial"], [data-rarity="Exclusive"])::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
-  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.25) 50%, transparent 60%);
-  background-size: 250% 100%; animation: holo 3.5s linear infinite;
 }
+/* Legendary: złoty błysk */
+:is(.card, .caseCard)[data-rarity="Legendary"]::before, .card[data-rarity="Exclusive"]::before {
+  background: linear-gradient(115deg, transparent 38%, rgba(255,220,80,.6) 50%, transparent 62%);
+  background-size: 250% 100%; animation: holo 2.2s linear infinite;
+}
+/* Mythic: czerwone płomienie od dołu */
+:is(.card, .caseCard)[data-rarity="Mythic"]::before {
+  background: radial-gradient(ellipse at 25% 110%, rgba(255,120,0,.75), transparent 55%),
+              radial-gradient(ellipse at 75% 110%, rgba(255,0,0,.75), transparent 60%);
+  box-shadow: inset 0 0 22px #f00; animation: flame .5s ease-in-out infinite alternate;
+}
+/* Eternal: wirująca niebieska energia na krawędzi */
+:is(.card, .caseCard):is([data-rarity="Eternal"], [data-rarity="Celestial"])::before {
+  inset: -60%;
+  background: conic-gradient(transparent, #00d4ff, transparent 25%, transparent 50%, #7c5cff, transparent 75%);
+  -webkit-mask: radial-gradient(closest-side, transparent 42%, #000 75%);
+  mask: radial-gradient(closest-side, transparent 42%, #000 75%);
+  animation: spin 2.5s linear infinite;
+}
+/* Celestial: tęczowa aureola */
+:is(.card, .caseCard)[data-rarity="Celestial"]::before {
+  background: conic-gradient(#ff5ea8, #ffe45e, #5effa1, #5ec8ff, #b45eff, #ff5ea8);
+  opacity: .75; animation-duration: 3s;
+}
+.card[data-rarity="Celestial"] { border-color: #bff6ff; box-shadow: 0 0 28px #bff6ff; }
 
 /* =====================================================
    6. WALKA
@@ -200,6 +224,15 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 @keyframes starDrift  { to { background-position: 200px 160px; } }
 @keyframes titleShine { to { background-position: 300% 0; } }
 @keyframes holo       { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@keyframes flame      { from { opacity: .35; transform: scaleY(.9); } to { opacity: 1; transform: scaleY(1.08); } }
+@keyframes spin       { to { transform: rotate(360deg); } }
+@keyframes bossSlam   { 0% { transform: scale(5) rotate(-25deg); opacity: 0; } 60% { transform: scale(.85) rotate(4deg); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes bossFlash  { 0%,30% { background: #fff; } 15% { background: #7a0062; } }
+#bossReveal { position: fixed; inset: 0; z-index: 9999; overflow-y: auto; background: #000; display: flex; }
+#bossReveal .bossBox { margin: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+#bossReveal h1 { color: #ff6bf0; font-size: clamp(28px, 7vw, 52px); margin: 8px; }
+#bossReveal img { width: min(260px, 60vw); max-height: 40vh; object-fit: contain; border: 5px solid violet; border-radius: 18px; box-shadow: 0 0 80px violet; animation: bossSlam .9s both; }
+#bossReveal .bossStats { font-size: 18px; line-height: 1.7; transition: opacity .8s; animation: resultIn .6s .9s both; }
 @keyframes pulse      { to { filter: brightness(1.5); } }
 @keyframes winnerGlow { from { box-shadow: 0 0 14px var(--rc); } to { box-shadow: 0 0 50px var(--rc), 0 0 90px var(--rc); } }
 @keyframes resultIn   { from { opacity: 0; transform: translateY(20px) scale(.6); } to { opacity: 1; transform: none; } }
@@ -260,12 +293,11 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 
   <button class="button" onclick="clickSound(); goInventory()">Ekwipunek</button>  
   <button class="button" onclick="clickSound(); switchScreen('lobbyScreen', 'upgradeScreen')">🔧 Ulepszenie</button>
-  <button class="button" onclick="clickSound(); enterPotions()">🧪 Mikstury</button>
   <button class="button" onclick="clickSound(); enterShop()">Sklep</button>
   <button class="button" onclick="clickSound(); enterFusion()">⚗️ Fuzje</button>
   <button class="button" onclick="clickSound(); enterQuests()">🟠 Questy</button>
   <button class="button" onclick="clickSound(); enterBattle()">⚔ Pojedynek</button>
-  <button class="button" onclick="enterMonsterVsHuman()">👹 Potwór VS Człowiek</button>
+  <button class="button" onclick="clickSound(); enterMonsterVsHuman()">👹 Potwór VS Człowiek</button>
   <button class="button" style="border-color:purple;" onclick="clickSound(); enterBossBattle()">👑 Boss Fight</button>
   <button class="button" onclick="clickSound(); enterChallenges()">⏰ Wyzwania</button>
   <button class="button" onclick="clickSound(); enterSettings()">⚙ Ustawienia</button>
@@ -313,25 +345,13 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 
   </div>
 
-  <div style="
-    position:absolute;
-    bottom:20px;
-    left:50%;
-    transform:translateX(-50%);
-  ">
+  <div>
   
     <button class="button" onclick="clickSound(); backToLobby()">
       Powrót
     </button>
   </div>
 
-</div>
-
-<!-- ✅ MIKSTURY -->
-<div id="potionsScreen" class="screen">
-  <h2>🧪 Twoje mikstury</h2>
-  <div id="potionsList"></div>
-  <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
 </div>
 
 <!-- ✅ FUZJE -->
@@ -387,35 +407,27 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
   
   <div style="margin-bottom:20px;">
   <p>🎁 <b>Starter Pack</b> – 25 🪙</p>
-  <p><small>Basic: 60%, Rare: 28%, Unprecedented: 10%, Epic: 2%</small></p>
+  <p><small>Basic: 55%, Rare: 25%, Unprecedented: 18%, Epic: 2%</small></p>
   <button class="button" style="background:#446622;" onclick="clickSound(); buyStarterPack()">Kup Starter Pack</button>
 </div>
 
   <div style="margin-bottom:20px;">
     <p>💼 <b>Zwykła Paczka</b> – 105 🪙</p>
-    <p><small>54% Basic, 26% Rare, 15% Epic, 4% Legendary, 0.9% Mythic, 0.1% Eternal</small></p>
+    <p><small>53% Basic, 27% Rare, 15% Epic, 4.7% Legendary, 0.25% Mythic, 0.05% Eternal</small></p>
     <button class="button" onclick="clickSound(); buyPack()">Kup zwykłą paczkę</button>
   </div>
 
   <div style="margin-bottom:20px;">
     <p>🌟 <b>Super Pack</b> – 320 🪙</p>
-    <p><small>50% Rare, 30% Epic, 15% Legendary, 4.5% Mythic, 0.5% Eternal</small></p>
+    <p><small>62.5% Rare, 29.2% Epic, 7.3% Legendary, 0.8% Mythic, 0.2% Eternal</small></p>
     <button class="button" style="background:#224466;" onclick="clickSound(); buySuperPack()">Kup Super Pack</button>
   </div>
 
-<h2>🧪 Mikstury</h2>
-
-<div style="margin-bottom:20px;">
-  <p>☠️ <b>Potion Śmierci</b></p>
-  <p><small>Zabija 1 przeciwnika</small></p>
-  <button class="button" onclick="clickSound(); buyPotion('death', 5000)">Kup za 5000 🪙</button>
-</div>
-
-<div style="margin-bottom:20px;">
-  <p>❤️ <b>Potion Życia</b></p>
-  <p><small>Ulecza drużynę o 30% HP</small></p>
-  <button class="button" onclick="clickSound(); buyPotion('heal', 250)">Kup za 250 🪙</button>
-</div>
+  <div style="margin-bottom:20px;">
+    <p>🔱 <b>Omega</b> – 750 🪙</p>
+    <p><small>50% Unprecedented, 30% Epic, 18% Legendary, 1.5% Mythic, 0.45% Eternal, 0.05% Celestial</small></p>
+    <button class="button" style="background:#442266;" onclick="clickSound(); buyOmegaPack()">Kup paczkę Omega</button>
+  </div>
 
   <button class="button" onclick="clickSound(); backToLobby()">Powrót</button>
 </div>
@@ -425,7 +437,6 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
   <h2>⚔ Pojedynek ⚔</h2>
   <div class="battleArea">
     <div id="playerSide"></div>
-    <div id="battlePotions"></div>
     <div id="enemySide"></div>
   </div>
   <h3 id="battleLog"></h3>
@@ -440,7 +451,7 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 </div>
 
 <audio id="bossSound"></audio>
-<audio id="bgMusic" loop>
+<audio id="bgMusic">
   <source src="music1.mp3" type="audio/mpeg">
 </audio>
 
@@ -454,15 +465,8 @@ let player = {
   coins: 0,
   cards: [],
   team: [],
-  potions: {
-    death: 0,
-    heal: 0
-  }
 };
 
-/* =====================================================
-   BAZA KART
-   ===================================================== */
 const allCards = [
 
 { 
@@ -470,50 +474,51 @@ const allCards = [
   hp: 26, 
   damage: 5, 
   speed: 1.0, 
-  super: null, 
+  super: "Crit", 
   img: "Pillager Movie.png", 
   rarity: "Basic" 
 },
 
-  { name: "Adrian", hp: 20, damage: 4, speed: 0.2, img: "humanAdrian.png", rarity: "Basic", type: "human" },
-  { name: "Dejmcent", hp: 24, damage: 6, speed: 0.3, img: "humanDejmcent.png", rarity: "Legendary", type: "human" },
-  { name: "Karol", hp: 18, damage: 6, speed: 0.2, img: "humanKarol.png", rarity: "Basic", type: "human" },
-  { name: "Milena", hp: 16, damage: 8, speed: 0.1, img: "humanMilena.png", rarity: "Epic", type: "human" },
-  { name: "Nastia", hp: 20, damage: 5, speed: 0.15, img: "humanNastia.png", rarity: "Rare", type: "human" },
-  { name: "Natalka", hp: 20, damage: 8, speed: 0.12, img: "humanNatalka.png", rarity: "Rare", type: "human" },
-  { name: "Oliwier", hp: 22, damage: 5, speed: 0.2, img: "humanOliwier.png", rarity: "Epic", type: "human" },
+  { name: "Adrian", hp: 20, damage: 4, speed: 0.2, super: null, img: "humanAdrian.png", rarity: "Basic", type: "human" },
+  { name: "Dejmcent", hp: 24, damage: 6, speed: 0.3, super: "Burn", img: "humanDejmcent.png", rarity: "Legendary", type: "human" },
+  { name: "Karol", hp: 18, damage: 6, speed: 0.2, super: null, img: "humanKarol.png", rarity: "Basic", type: "human" },
+  { name: "Milena", hp: 16, damage: 8, speed: 0.1, super: "Burn", img: "humanMilena.png", rarity: "Epic", type: "human" },
+  { name: "Nastia", hp: 20, damage: 5, speed: 0.15, super: "Burn", img: "humanNastia.png", rarity: "Rare", type: "human" },
+  { name: "Natalka", hp: 20, damage: 8, speed: 0.12, super: "Shield", img: "humanNatalka.png", rarity: "Rare", type: "human" },
+  { name: "Oliwier", hp: 22, damage: 5, speed: 0.2, super: "Shield", img: "humanOliwier.png", rarity: "Epic", type: "human" },
   
   
   
   { name: "Acronix", hp: 13, damage: 2, speed: 0.5, super: null, img: "Acronix.png", rarity: "Basic" },
   { name: "Alex", hp: 20, damage: 1, speed: 0.55, super: null, img: "Alex.png", rarity: "Basic" },
-  { name: "Allay", hp: 10, damage: 1, speed: 0.3, super: null, img: "Allay.gif", rarity: "Basic" },
-  { name: "Bee", hp: 5, damage: 1, speed: 0.5, super: null, img: "Bee.png", rarity: "Basic" },
-  { name: "Chicken Jockey", hp: 24, damage: 4, speed: 0.9, super: null, img: "Chicken Jockey.png", rarity: "Basic" },
+  { name: "Allay", hp: 10, damage: 1, speed: 0.3, super: "Heal", img: "Allay.gif", rarity: "Basic" },
+  { name: "Bee", hp: 6, damage: 1, speed: 0.42, super: "Double", img: "Bee.png", rarity: "Basic" },
+  { name: "Chicken Jockey", hp: 24, damage: 4, speed: 0.9, super: "Crit", img: "Chicken Jockey.png", rarity: "Basic" },
   { name: "Freddy", hp: 30, damage: 6, speed: 1.3, super: null, img: "Freddy.png", rarity: "Basic" },
-  { name: "Frog", hp: 4, damage: 8, speed: 0.8, super: null, img: "Frog.gif", rarity: "Basic" },
+  { name: "Frog", hp: 4, damage: 2, speed: 0.8, super: null, img: "Frog.gif", rarity: "Basic" },
   { name: "King", hp: 16, damage: 3, speed: 1.7, super: "AOE", img: "King.png", rarity: "Basic" },
   { name: "Luz", hp: 10, damage: 1, speed: 0.5, super: null, img: "Luz.png", rarity: "Basic" },
-  { name: "Ocelot", hp: 8, damage: 2, speed: 0.26, super: null, img: "Ocelot.png", rarity: "Basic" },
-  { name: "Pink Sheep", hp: 10, damage: 3, speed: 0.9, super: null, img: "Pink Sheep.png", rarity: "Basic" },
+  { name: "Ocelot", hp: 8, damage: 3, speed: 0.4, super: null, img: "Ocelot.png", rarity: "Basic" },
+  { name: "Pink Sheep", hp: 10, damage: 1, speed: 0.4, super: null, img: "Pink Sheep.png", rarity: "Basic" },
   { name: "Poppy", hp: 25, damage: 4, speed: 1.0, super: null, img: "Poppy.png", rarity: "Basic" },
   { name: "Posuch", hp: 20, damage: 3, speed: 0.95, super: null, img: "Posuch.png", rarity: "Basic" },
   { name: "Skeleton", hp: 20, damage: 5, speed: 1.0, super: null, img: "Skeleton.png", rarity: "Basic" },
-  { name: "Snow Golem", hp: 4, damage: 1, speed: 0.7, super: null, img: "Snow Golem.png", rarity: "Basic" },
+  { name: "Snow Golem", hp: 4, damage: 1, speed: 0.7, super: "Freeze", img: "Snow Golem.png", rarity: "Basic" },
   { name: "Spike", hp: 20, damage: 5, speed: 1.0, super: "Splash", img: "Spike.png", rarity: "Basic" },
   { name: "Steve", hp: 20, damage: 8, speed: 0.64, super: null, img: "Steve.png", rarity: "Basic" },
   { name: "Toy Bonnie", hp: 19, damage: 5, speed: 0.8, super: "AOE", img: "Toy Bonnie.png", rarity: "Basic" },
-  { name: "Vanessa", hp: 10, damage: 2, speed: 0.4, super: null, img: "Vanessa.png", rarity: "Basic" },
-  { name: "Wooly", hp: 12, damage: 2, speed: 0.75, super: null, img: "Wooly.png", rarity: "Basic" },
+  { name: "Vanessa", hp: 10, damage: 2, speed: 0.6, super: "Heal", img: "Vanessa.png", rarity: "Basic" },
+  { name: "Wooly", hp: 12, damage: 1, speed: 0.4, super: "Heal", img: "Wooly.png", rarity: "Basic" },
 
 
 
-  { name: "Arctic Fox", hp: 18, damage: 4, speed: 1.0, super: null, img: "Arctic Fox.png", rarity: "Rare" },
-  { name: "Baby Zombie", hp: 20, damage: 3, speed: 0.5, super: null, img: "Baby Zombie.gif", rarity: "Rare" },
+  { name: "Arctic Fox", hp: 18, damage: 4, speed: 1.0, super: "Freeze", img: "Arctic Fox.png", rarity: "Rare" },
+  { name: "Ashley", hp: 15, damage: 6, speed: 0.76, super: "Crit", img: "Ashley.png", rarity: "Rare" },
+  { name: "Baby Zombie", hp: 20, damage: 3, speed: 0.5, super: "Execute", img: "Baby Zombie.gif", rarity: "Rare" },
   { name: "Balloon Boy", hp: 20, damage: 8, speed: 1.65, super: "Splash", img: "Balloon Boy.png", rarity: "Rare" },
-  { name: "Bat", hp: 6, damage: 1, speed: 0.15, super: null, img: "Bat.gif", rarity: "Rare" },
-  { name: "Bat Man", hp: 30, damage: 7, speed: 0.9, super: null, img: "Bat Man.png", rarity: "Rare" },
-  { name: "Blaze", hp: 20, damage: 8, speed: 1.0, super: "Splash", img: "Blaze.gif", rarity: "Rare" },
+  { name: "Bat", hp: 6, damage: 1, speed: 0.15, super: "Shield", img: "Bat.gif", rarity: "Rare" },
+  { name: "Bat Man", hp: 30, damage: 7, speed: 0.9, super: "Lifesteal", img: "Bat Man.png", rarity: "Rare" },
+  { name: "Blaze", hp: 20, damage: 8, speed: 1.0, super: "Burn", img: "Blaze.gif", rarity: "Rare" },
   { name: "Bonnie", hp: 30, damage: 6, speed: 1.0, super: "AOE", img: "Bonnie.png", rarity: "Rare" },
   { name: "Chica", hp: 30, damage: 9, speed: 2.0, super: "Splash", img: "Chica.png", rarity: "Rare" },
   { name: "Gus", hp: 12, damage: 6, speed: 1.2, super: "Splash", img: "Gus.png", rarity: "Rare" },
@@ -521,190 +526,198 @@ const allCards = [
   { name: "Husk", hp: 12, damage: 6, speed: 1.2, super: "Splash", img: "Husk.png", rarity: "Rare" },
   { name: "Jax", hp: 12, damage: 8, speed: 0.8, super: "Splash", img: "Jax.png", rarity: "Rare" },
   { name: "Maisie", hp: 12, damage: 20, speed: 1.3, super: "Splash", img: "Maisie.png", rarity: "Rare" },
-  { name: "Mico", hp: 14, damage: 6, speed: 0.72, super: null, img: "Mico.png", rarity: "Rare" },
+  { name: "Mico", hp: 14, damage: 6, speed: 0.72, super: "Freeze", img: "Mico.png", rarity: "Rare" },
   { name: "Panda", hp: 30, damage: 2, speed: 0.81, super: null, img: "Panda.png", rarity: "Rare" },
-  { name: "Piglin Brutal", hp: 20, damage: 9, speed: 0.9, super: null, img: "Piglin Brutal.png", rarity: "Rare" },
-  { name: "Slime", hp: 16, damage: 4, speed: 0.8, super: null, img: "Slime.png", rarity: "Rare" },
-  { name: "Spider Jockey", hp: 36, damage: 9, speed: 1.1, super: null, img: "Spider Jockey.png", rarity: "Rare" },
-  { name: "Spider Man", hp: 10, damage: 8, speed: 0.84, super: null, img: "Spider Man.png", rarity: "Rare" },
+  { name: "Piglin Brutal", hp: 20, damage: 9, speed: 0.9, super: "Lifesteal", img: "Piglin Brutal.png", rarity: "Rare" },
+  { name: "Slime", hp: 16, damage: 4, speed: 0.8, super: "Lifesteal", img: "Slime.png", rarity: "Rare" },
+  { name: "Spider Jockey", hp: 36, damage: 9, speed: 1.1, super: "Lifesteal", img: "Spider Jockey.png", rarity: "Rare" },
+  { name: "Spider Man", hp: 10, damage: 8, speed: 0.84, super: "Freeze", img: "Spider Man.png", rarity: "Rare" },
   { name: "SpongeBob", hp: 9, damage: 4, speed: 0.3, super: null, img: "SpongeBob.png", rarity: "Rare" },
   { name: "Tv Man", hp: 20, damage: 5, speed: 0.8, super: "AOE", img: "Tv Man.png", rarity: "Rare" },
-  { name: "Vaggie", hp: 22, damage: 8, speed: 1.5, super: null, img: "Vaggie.png", rarity: "Rare" },
-  { name: "Wither Skeleton", hp: 21, damage: 5, speed: 0.75, super: null, img: "Wither Skeleton.png", rarity: "Rare" },
-  { name: "Wonder Woman", hp: 25, damage: 6, speed: 0.9, super: null, img: "Wonder Woman.png", rarity: "Rare" },
+  { name: "Vaggie", hp: 22, damage: 8, speed: 1.5, super: "Crit", img: "Vaggie.png", rarity: "Rare" },
+  { name: "Wither Skeleton", hp: 21, damage: 5, speed: 0.75, super: "Burn", img: "Wither Skeleton.png", rarity: "Rare" },
+  { name: "Wonder Woman", hp: 25, damage: 6, speed: 0.9, super: "Splash", img: "Wonder Woman.png", rarity: "Rare" },
   
   
   
-  { name: "Andy", hp: 15, damage: 9, speed: 0.6, super: null, img: "Andy.png", rarity: "Unprecedented" },
+  { name: "Andy", hp: 15, damage: 9, speed: 0.6, super: "Lifesteal", img: "Andy.png", rarity: "Unprecedented" },
   { name: "Animatronics Cupcake", hp: 8, damage: 12, speed: 0.5, super: "Splash", img: "Animatronics Cupcake.png", rarity: "Unprecedented" },
-  { name: "Ballora", hp: 32, damage: 5, speed: 0.6, super: null, img: "Ballora.png", rarity: "Unprecedented" },
-  { name: "Nautilus", hp: 26, damage: 4, speed: 0.6, super: null, img: "Nautilus.gif", rarity: "Unprecedented" },
-  { name: "Samukai", hp: 10, damage: 16, speed: 0.4, super: null, img: "Samukai.png", rarity: "Unprecedented" },
-  { name: "Shelly", hp: 18, damage: 9, speed: 0.3, super: null, img: "Shelly.png", rarity: "Unprecedented" },
-  { name: "Zombie", hp: 20, damage: 6, speed: 0.8, super: null, img: "Zombie.png", rarity: "Unprecedented" },
+  { name: "Ballora", hp: 32, damage: 5, speed: 0.6, super: "Freeze", img: "Ballora.png", rarity: "Unprecedented" },
+  { name: "Bendy", hp: 30, damage: 7, speed: 0.82, super: null, img: "Bendy.png", rarity: "Unprecedented" },
+  { name: "Nautilus", hp: 26, damage: 4, speed: 0.6, super: "Freeze", img: "Nautilus.gif", rarity: "Unprecedented" },
+  { name: "Samukai", hp: 10, damage: 16, speed: 0.4, super: "Burn", img: "Samukai.png", rarity: "Unprecedented" },
+  { name: "Shelly", hp: 28, damage: 9, speed: 0.62, super: "Crit", img: "Shelly.png", rarity: "Unprecedented" },
+  { name: "Zombie", hp: 20, damage: 6, speed: 0.8, super: "Lifesteal", img: "Zombie.png", rarity: "Unprecedented" },
   
   
   
-  { name: "Afton", hp: 20, damage: 9, speed: 0.7, super: null, img: "Afton.png", rarity: "Epic" },
+  { name: "Afton", hp: 20, damage: 9, speed: 0.7, super: "Crit", img: "Afton.png", rarity: "Epic" },
   { name: "Arin", hp: 10, damage: 36, speed: 1.0, super: "Splash", img: "Arin.png", rarity: "Epic" },
   { name: "Caine", hp: 18, damage: 6, speed: 0.7, super: null, img: "Caine.png", rarity: "Epic" },
   { name: "Creeper", hp: 20, damage: 40, speed: 1.5, super: "Splash", img: "Creeper.png", rarity: "Epic" },
   { name: "Demogorgon", hp: 30, damage: 6, speed: 1.0, super: "AOE", img: "Demogorgon.png", rarity: "Epic" },
   { name: "Doey", hp: 42, damage: 8, speed: 1.5, super: "Splash", img: "Doey.png", rarity: "Epic" },
-  { name: "Drawing Dog Day", hp: 15, damage: 8, speed: 0.46, super: null, img: "Drawing Dog Day.png", rarity: "Epic" },
-  { name: "Enderman", hp: 40, damage: 3, speed: 1.0, super: null, img: "Enderman.gif", rarity: "Epic" },
-  { name: "Foxy", hp: 30, damage: 7, speed: 0.7, super: null, img: "Foxy.png", rarity: "Epic" },
-  { name: "Han Solo", hp: 20, damage: 8, speed: 0.8, super: null, img: "Han Solo.png", rarity: "Epic" },
+  { name: "Drawing Dog Day", hp: 15, damage: 8, speed: 0.46, super: "Burn", img: "Drawing Dog Day.png", rarity: "Epic" },
+  { name: "Enderman", hp: 40, damage: 3, speed: 1.0, super: "Crit", img: "Enderman.gif", rarity: "Epic" },
+  { name: "Foxy", hp: 30, damage: 7, speed: 0.7, super: "Freeze", img: "Foxy.png", rarity: "Epic" },
+  { name: "Han Solo", hp: 20, damage: 8, speed: 0.8, super: "Freeze", img: "Han Solo.png", rarity: "Epic" },
   { name: "Hydreigon", hp: 30, damage: 3, speed: 0.8, super: "AOE", img: "Hydreigon.png", rarity: "Epic" },
-  { name: "Lara Croft", hp: 12, damage: 8, speed: 0.3, super: null, img: "Lara Croft.png", rarity: "Epic" },
-  { name: "Leon", hp: 18, damage: 6, speed: 1.2, super: null, img: "Leon.png", rarity: "Epic" },
-  { name: "Majka", hp: 12, damage: 8, speed: 0.1, img: "Majka.png", rarity: "Epic" },
+  { name: "Lara Croft", hp: 12, damage: 8, speed: 0.3, super: "Lifesteal", img: "Lara Croft.png", rarity: "Epic" },
+  { name: "Leon", hp: 18, damage: 6, speed: 1.2, super: "Burn", img: "Leon.png", rarity: "Epic" },
+  { name: "Majka", hp: 12, damage: 4, speed: 0.5, super: "Shield", img: "Majka.png", rarity: "Epic" },
   { name: "Nightmare Chica", hp: 45, damage: 18, speed: 3.0, super: "Splash", img: "Nightmare Chica.png", rarity: "Epic" },
-  { name: "Pikachu", hp: 8, damage: 17, speed: 0.4, super: "Splash", img: "Pikachu.png", rarity: "Epic" },
-  { name: "Sonic", hp: 14, damage: 7, speed: 0.3, super: null, img: "Sonic.png", rarity: "Epic" },
-  { name: "Springtrap", hp: 40, damage: 7, speed: 1.0, super: null, img: "Springtrap.png", rarity: "Epic" },
-  { name: "Superman", hp: 20, damage: 12, speed: 0.91, super: null, img: "Superman.png", rarity: "Epic" },
-  { name: "The Knocer", hp: 20, damage: 12, speed: 0.85, super: null, img: "The Knocer.png", rarity: "Epic" },
-  { name: "Titan Luz", hp: 20, damage: 8, speed: 0.7, super: null, img: "Titan Luz.png", rarity: "Epic" },
+  { name: "Pikachu", hp: 8, damage: 17, speed: 0.74, super: "Splash", img: "Pikachu.png", rarity: "Epic" },
+  { name: "Sonic", hp: 14, damage: 3, speed: 0.18, super: "Shield", img: "Sonic.png", rarity: "Epic" },
+  { name: "Springtrap", hp: 40, damage: 7, speed: 1, super: "Crit", img: "Springtrap.png", rarity: "Epic" },
+  { name: "Superman", hp: 20, damage: 12, speed: 0.91, super: "Freeze", img: "Superman.png", rarity: "Epic" },
+  { name: "The Knocer", hp: 20, damage: 12, speed: 0.85, super: "Crit", img: "The Knocer.png", rarity: "Epic" },
+  { name: "Titan Luz", hp: 20, damage: 8, speed: 0.7, super: "Burn", img: "Titan Luz.png", rarity: "Epic" },
 
 
 
-  { name: "Alastor", hp: 60, damage: 12, speed: 1.0, super: null, img: "Alastor.png", rarity: "Legendary" },
+  { name: "Alastor", hp: 60, damage: 12, speed: 1.0, super: "Burn", img: "Alastor.png", rarity: "Legendary" },
   { name: "Anomaly", hp: 50, damage: 2, speed: 0.3, super: "AOE", img: "Anomaly.png", rarity: "Legendary" },
-  { name: "Aquaman", hp: 50, damage: 8, speed: 0.7, super: null, img: "Aquaman.png", rarity: "Legendary" },
-  { name: "Blastling Enderman", hp: 40, damage: 12, speed: 0.75, super: null, img: "Blastling.png", rarity: "Legendary" },
-  { name: "Carton Bunny", hp: 30, damage: 6, speed: 0.9, super: null, img: "Carton Bunny.png", rarity: "Legendary" },
-  { name: "Colton Anomaly", hp: 50, damage: 14, speed: 1.0, super: null, img: "Colton Anomaly.png", rarity: "Legendary" },
-  { name: "Cube Seek", hp: 40, damage: 9, speed: 0.5, super: null, img: "Cube Seek.gif", rarity: "Legendary" },
-  { name: "Cyborg", hp: 68, damage: 9, speed: 0.4, super: null, img: "Cyborg.png", rarity: "Legendary" },
-  { name: "Darth Vader", hp: 25, damage: 10, speed: 0.85, super: null, img: "Darth Vader.png", rarity: "Legendary" },
-  { name: "Eleven", hp: 20, damage: 10, speed: 0.7, super: "AOE", img: "Eleven.png", rarity: "Legendary" },
+  { name: "Aquaman", hp: 50, damage: 8, speed: 0.7, super: "Shield", img: "Aquaman.png", rarity: "Legendary" },
+  { name: "Blastling Enderman", hp: 40, damage: 12, speed: 0.75, super: "Freeze", img: "Blastling.png", rarity: "Legendary" },
+  { name: "Carton Bunny", hp: 30, damage: 6, speed: 0.9, super: "Crit", img: "Carton Bunny.png", rarity: "Legendary" },
+  { name: "Colton Anomaly", hp: 50, damage: 14, speed: 1.0, super: "Execute", img: "Colton Anomaly.png", rarity: "Legendary" },
+  { name: "Cube Seek", hp: 40, damage: 9, speed: 0.5, super: "Freeze", img: "Cube Seek.gif", rarity: "Legendary" },
+  { name: "Cyborg", hp: 68, damage: 9, speed: 0.4, super: "Burn", img: "Cyborg.png", rarity: "Legendary" },
+  { name: "Darth Vader", hp: 25, damage: 10, speed: 0.85, super: "Execute", img: "Darth Vader.png", rarity: "Legendary" },
+  { name: "Eleven", hp: 20, damage: 10, speed: 0.7, super: "Splash", img: "Eleven.png", rarity: "Legendary" },
   { name: "Figure", hp: 70, damage: 12, speed: 0.75, super: "Splash", img: "Figure.gif", rarity: "Legendary" },
-  { name: "Guardian", hp: 30, damage: 0.5, speed: 0.05, super: null, img: "Guardian.gif", rarity: "Legendary" },
-  { name: "Huggy Wuggy", hp: 50, damage: 11, speed: 0.8, super: null, img: "Huggy Wuggy.png", rarity: "Legendary" },
+  { name: "Guardian", hp: 30, damage: 0.5, speed: 0.05, super: "Freeze", img: "Guardian.gif", rarity: "Legendary" },
+  { name: "Huggy Wuggy", hp: 50, damage: 11, speed: 0.8, super: "Shield", img: "Huggy Wuggy.png", rarity: "Legendary" },
   { name: "Jackie", hp: 45, damage: 18, speed: 1.2, super: "Splash", img: "Jackie.png", rarity: "Legendary" },
-  { name: "Kissy Missy", hp: 50, damage: 9, speed: 1.0, super: null, img: "Kissy Missy.png", rarity: "Legendary" },
+  { name: "Kissy Missy", hp: 50, damage: 9, speed: 1.0, super: "Shield", img: "Kissy Missy.png", rarity: "Legendary" },
   { name: "Large Astro TV Man", hp: 32, damage: 8, speed: 0.6, super: "AOE", img: "Large Astro TV Man.png", rarity: "Legendary" },
-  { name: "Master Chief", hp: 40, damage: 7, speed: 0.4, super: null, img: "Master Chief.png", rarity: "Legendary" },
-  { name: "Mimicer", hp: 50, damage: 14, speed: 1.0, super: null, img: "Mimicer.png", rarity: "Legendary" },
+  { name: "Master Chief", hp: 40, damage: 7, speed: 0.4, super: "Execute", img: "Master Chief.png", rarity: "Legendary" },
+  { name: "Mimicer", hp: 50, damage: 14, speed: 1.0, super: "Shield", img: "Mimicer.png", rarity: "Legendary" },
   { name: "Redstone Monstrosity", hp: 70, damage: 24, speed: 1.5, super: "Splash", img: "Redstone Monstrosity.png", rarity: "Legendary" },
-  { name: "Shadow", hp: 16, damage: 5, speed: 0.2, super: null, img: "Shadow.png", rarity: "Legendary" },
-  { name: "Steve Mimic", hp: 20, damage: 6, speed: 0.2, super: null, img: "Steve Mimic.png", rarity: "Legendary" },
-  { name: "Vox", hp: 60, damage: 7, speed: 0.75, super: "AOE", img: "Vox.png", rarity: "Legendary" },
+  { name: "Shadow", hp: 16, damage: 5, speed: 0.2, super: "Double", img: "Shadow.png", rarity: "Legendary" },
+  { name: "Steve Mimic", hp: 20, damage: 6, speed: 0.2, super: "Freeze", img: "Steve Mimic.png", rarity: "Legendary" },
+  { name: "Vox", hp: 50, damage: 7, speed: 0.75, super: "AOE", img: "Vox.png", rarity: "Legendary" },
 
 
 
-  { name: "Cat Nap", hp: 45, damage: 10, speed: 1.0, super: null, img: "Cat Nap.png", rarity: "Mythic" },
-  { name: "DJ Vox", hp: 67, damage: 8, speed: 0.6, super: "AOE", img: "DJ Vox.png", rarity: "Mythic" },
-  { name: "Elder Guardian", hp: 45, damage: 0.75, speed: 0.05, super: null, img: "Elder Guardian.png", rarity: "Mythic" },
-  { name: "Flash", hp: 22, damage: 6, speed: 0.2, super: null, img: "Flash.png", rarity: "Mythic" },
+  { name: "Cat Nap", hp: 45, damage: 10, speed: 1.0, super: "Crit", img: "Cat Nap.png", rarity: "Mythic" },
+  { name: "DJ Vox", hp: 60, damage: 8, speed: 0.65, super: "AOE", img: "DJ Vox.png", rarity: "Mythic" },
+  { name: "Elder Guardian", hp: 45, damage: 0.75, speed: 0.05, super: "Freeze", img: "Elder Guardian.png", rarity: "Mythic" },
+  { name: "Flash", hp: 22, damage: 6, speed: 0.2, super: "Double", img: "Flash.png", rarity: "Mythic" },
   { name: "Green Lanter", hp: 30, damage: 12, speed: 0.6, super: "AOE", img: "Green Lanter.png", rarity: "Mythic" },
-  { name: "Nightmare Bonnie", hp: 45, damage: 12, speed: 0.24, super: null, img: "Nightmare Bonnie.png", rarity: "Mythic" },
-  { name: "Nightmare Huggy Wuggy", hp: 45, damage: 9, speed: 0.3, super: null, img: "Nightmare Huggy Wuggy.png", rarity: "Mythic" },
-  { name: "Pirate Clark", hp: 62, damage: 17, speed: 0.8, super: null, img: "Pirate Clark.png", rarity: "Mythic" },
+  { name: "Nightmare Bonnie", hp: 45, damage: 12, speed: 0.24, super: "Lifesteal", img: "Nightmare Bonnie.png", rarity: "Mythic" },
+  { name: "Nightmare Huggy Wuggy", hp: 45, damage: 9, speed: 0.3, super: "Lifesteal", img: "Nightmare Huggy Wuggy.png", rarity: "Mythic" },
+  { name: "Pirate Clark", hp: 62, damage: 17, speed: 0.8, super: "Crit", img: "Pirate Clark.png", rarity: "Mythic" },
   { name: "R2 D2", hp: 46, damage: 1, speed: 0.12, super: "AOE", img: "R2 D2.png", rarity: "Mythic" },
-  { name: "Siren Head", hp: 60, damage: 3, speed: 0.2, super: "AOE", img: "Siren Head.png", rarity: "Mythic" },
-  { name: "t4fcsea", hp: 12, damage: 7, speed: 0.02, img: "t4fcsea.png", rarity: "Mythic" },
-  { name: "The Man From The Shadow", hp: 40, damage: 20, speed: 1.0, super: null, img: "The Man From The Shadow.png", rarity: "Mythic" },
-  { name: "Walfas", hp: 60, damage: 7, speed: 0.4, super: null, img: "Walfas.png", rarity: "Mythic" },
+  { name: "Siren Head", hp: 120, damage: 18, speed: 2, super: "AOE", img: "Siren Head.png", rarity: "Mythic" },
+  { name: "t4fcsea", hp: 12, damage: 5, speed: 0.06, super: "Shield", img: "t4fcsea.png", rarity: "Mythic" },
+  { name: "The Man From The Shadow", hp: 60, damage: 24, speed: 1.5, super: "Crit", img: "The Man From The Shadow.png", rarity: "Mythic" },
+  { name: "Walfas", hp: 60, damage: 7, speed: 0.4, super: "Lifesteal", img: "Walfas.png", rarity: "Mythic" },
   { name: "Warden", hp: 50, damage: 18, speed: 1.1, super: "Splash", img: "Warden.png", rarity: "Mythic" },
-  { name: "Withered Bonnie", hp: 22, damage: 3, speed: 0.1, super: null, img: "Withered Bonnie.png", rarity: "Mythic" },
-  { name: "Zestial", hp: 60, damage: 15, speed: 1.0, super: null, img: "Zestial.png", rarity: "Mythic" },
+  { name: "Withered Bonnie", hp: 22, damage: 3, speed: 0.1, super: "Shield", img: "Withered Bonnie.png", rarity: "Mythic" },
+  { name: "Zestial", hp: 54, damage: 11, speed: 1, super: "Burn", img: "Zestial.png", rarity: "Mythic" },
   
   
   
-  { name: "Ancient Guardian", hp: 60, damage: 1, speed: 0.05, super: null, img: "Ancient Guardian.png", rarity: "Eternal" },
-  { name: "Burntrap", hp: 60, damage: 18, speed: 0.5, super: "Splash", img: "Burntrap.png", rarity: "Eternal" },
-  { name: "H4CK3R", hp: 10, damage: 8, speed: 0.05, super: "AOE", img: "H4CK3R.png", rarity: "Eternal" },
-  { name: "Mimic", hp: 30, damage: 18, speed: 0.6, super: null, img: "Mimic.png", rarity: "Eternal" },
-  { name: "Lily", hp: 65, damage: 12, speed: 0.3, super: null, img: "Lily.png", rarity: "Eternal" },
-  { name: "Thanos", hp: 46, damage: 26, speed: 0.8, super: "Splash", img: "Thanos.png", rarity: "Eternal" },
-  { name: "The Deer", hp: 50, damage: 10, speed: 0.6, super: null, img: "The Deer.png", rarity: "Eternal" },
-  { name: "Shadow Bonnie", hp: 36, damage: 5, speed: 0.1, super: "AOE", img: "Shadow Bonnie.png", rarity: "Eternal" },
+  { name: "Ancient Guardian", hp: 60, damage: 1, speed: 0.05, super: "Freeze", img: "Ancient Guardian.png", rarity: "Eternal" },
+  { name: "Burntrap", hp: 60, damage: 18, speed: 0.5, super: "Shield", img: "Burntrap.png", rarity: "Eternal" },
+  { name: "H4CK3R", hp: 10, damage: 2, speed: 0.05, super: "AOE", img: "H4CK3R.png", rarity: "Eternal" },
+  { name: "Mimic", hp: 30, damage: 18, speed: 0.6, super: "Crit", img: "Mimic.png", rarity: "Eternal" },
+  { name: "Lily", hp: 65, damage: 12, speed: 0.3, super: "Shield", img: "Lily.png", rarity: "Eternal" },
+  { name: "Thanos", hp: 82, damage: 30, speed: 1, super: "Execute", img: "Thanos.png", rarity: "Eternal" },
+  { name: "The Deer", hp: 50, damage: 14, speed: 0.7, super: "Crit", img: "The Deer.png", rarity: "Eternal" },
+  { name: "Shadow Bonnie", hp: 22, damage: 1, speed: 0.02, super: "AOE", img: "Shadow Bonnie.png", rarity: "Eternal" },
+
+
+
+  { name: "White Tiger", hp: 95, damage: 12, speed: 0.3, super: "Freeze", img: "White Tiger.png", rarity: "Celestial" },
 
 
 
   { name: "Bad Blue Jax", hp: 40, damage: 12, speed: 0.7, super: "Splash", img: "Bad Blue Jax.png", rarity: "Exclusive" },
-  { name: "Bekin", hp: 14, damage: 4, speed: 0.9, super: null, img: "Bekin.png", rarity: "Exclusive" },
-  { name: "Dark Dimon", hp: 62, damage: 17, speed: 0.75, super: null, img: "Dark Dimon.png", rarity: "Exclusive" },
-  { name: "Ender Steve", hp: 36, damage: 18, speed: 0.8, super: null, img: "Ender Steve.png", rarity: "Exclusive" },
-  { name: "Permaton", hp: 40, damage: 18, speed: 1.8, super: null, img: "Permaton.png", rarity: "Exclusive" },
-  { name: "Shadow Jeff", hp: 90, damage: 1, speed: 0.15, super: null, img: "Shadow Jeff.png", rarity: "Exclusive" },
+  { name: "Bekin", hp: 14, damage: 4, speed: 0.9, super: "Shield", img: "Bekin.png", rarity: "Exclusive" },
+  { name: "Dark Dimon", hp: 62, damage: 17, speed: 0.75, super: "Freeze", img: "Dark Dimon.png", rarity: "Exclusive" },
+  { name: "Ender Steve", hp: 36, damage: 18, speed: 0.8, super: "Lifesteal", img: "Ender Steve.png", rarity: "Exclusive" },
+  { name: "Permaton", hp: 40, damage: 18, speed: 1.8, super: "Shield", img: "Permaton.png", rarity: "Exclusive" },
+  { name: "Shadow Jeff", hp: 90, damage: 1, speed: 0.15, super: "Shield", img: "Shadow Jeff.png", rarity: "Exclusive" },
   { name: "Zombox", hp: 40, damage: 6, speed: 0.42, super: "AOE", img: "Zombox.png", rarity: "Exclusive" },
-  { name: "Zombspri", hp: 24, damage: 7, speed: 0.82, super: null, img: "Zombspri.png", rarity: "Exclusive" },
+  { name: "Zombspri", hp: 24, damage: 7, speed: 0.82, super: "Shield", img: "Zombspri.png", rarity: "Exclusive" },
   { name: "Zomchi", hp: 30, damage: 12, speed: 0.9, super: "Splash", img: "Zomchi.png", rarity: "Exclusive" },
  
  
  
-  { name: "Manga Caine", hp: 36, damage: 12, speed: 0.7, super: null, img: "Manga Caine.png", rarity: "Upgrade" },
-  { name: "Manga Pirate Clark", hp: 124, damage: 34, speed: 0.8, super: null, img: "Manga Pirate Clark.png", rarity: "Upgrade" },
+  { name: "Manga Caine", hp: 36, damage: 12, speed: 0.7, super: "Freeze", img: "Manga Caine.png", rarity: "Upgrade" },
+  { name: "Manga Pirate Clark", hp: 124, damage: 34, speed: 0.8, super: "Shield", img: "Manga Pirate Clark.png", rarity: "Upgrade" },
 
 
 
-  { name: "Jeff The Killer", hp: 76, damage: 8, speed: 0.14, super: null, img: "Jeff The Killer.png", rarity: "Boss" },
-  { name: "Natro Killer", hp: 76, damage: 15, speed: 0.35, super: null, img: "Natro Killer.png", rarity: "Boss" },
-  { name: "Nightmare Marionette", hp: 120, damage: 9, speed: 0.2, super: "AOE", img: "Nightmare Marionette.png", rarity: "Boss" },
-  { name: "Sonic Exe Sticker", hp: 84, damage: 5, speed: 0.05, super: null, img: "Sonic Exe Sticker.png", rarity: "Boss" },
-  { name: "Ticci Toby", hp: 76, damage: 13, speed: 0.36, super: null, img: "Ticci Toby.png", rarity: "Boss" }
+  { name: "Jeff The Killer", hp: 67, damage: 9, speed: 0.12, super: "Lifesteal", img: "Jeff The Killer.png", rarity: "Boss" },
+  { name: "Natro Killer", hp: 50, damage: 19, speed: 0.4, super: "Crit", img: "Natro Killer.png", rarity: "Boss" },
+  { name: "Nightmare Marionette", hp: 140, damage: 4, speed: 0.4, super: "AOE", img: "Nightmare Marionette.png", rarity: "Boss" },
+  { name: "Sonic Exe Sticker", hp: 66, damage: 6, speed: 0.1, super: "Burn", img: "Sonic Exe Sticker.png", rarity: "Boss" },
+  { name: "Ticci Toby", hp: 76, damage: 17, speed: 0.26, super: "Shield", img: "Ticci Toby.png", rarity: "Boss" }
 ];
 
-/* =====================================================
-   FUZJE I WYZWANIA (dane)
-   ===================================================== */
 const fusions = [
   {
     id: 1,
     base1: "Vox",
     base2: "Zombie",
-    result: { name: "Zombox", hp: 80, damage: 4, speed: 0.2, super: "AOE", img: "Zombox.png", rarity: "Exclusive" }
+    result: { name: "Zombox", hp: 70, damage: 13, speed: 1.55, super: null, img: "Zombox.png", rarity: "Exclusive" }
   },
   {
     id: 2,
     base1: "Bee",
     base2: "King",
-    result: { name: "Bekin", hp: 21, damage: 2, speed: 1.2, super: "AOE", img: "Bekin.png", rarity: "Exclusive" }
+    result: { name: "Bekin", hp: 22, damage: 4, speed: 2.12, super: null, img: "Bekin.png", rarity: "Exclusive" }
   },
   {
     id: 3,
     base1: "Baby Zombie",
     base2: "Afton",
-    result: { name: "Zombspri", hp: 40, damage: 6, speed: 0.2, super: null, img: "Zombspri.png", rarity: "Exclusive" }
+    result: { name: "Zombspri", hp: 40, damage: 12, speed: 1.2, super: null, img: "Zombspri.png", rarity: "Exclusive" }
   },
   {
     id: 4,
     base1: "Afton",
     base2: "Superman",
-    result: { name: "Permaton", hp: 40, damage: 3, speed: 0.21, super: null, img: "Permaton.png", rarity: "Exclusive" },
+    result: { name: "Permaton", hp: 40, damage: 21, speed: 1.61, super: null, img: "Permaton.png", rarity: "Exclusive" },
   },
   {
     id: 5,
     base1: "Baby Zombie",
     base2: "Chica",
-    result: { name: "Zomchi", hp: 40, damage: 6, speed: 1.5, super: "Splash", img: "Zomchi.png", rarity: "Exclusive" }
+    result: { name: "Zomchi", hp: 50, damage: 12, speed: 2.5, super: null, img: "Zomchi.png", rarity: "Exclusive" }
   },
   {
     id: 6,
     base1: "Shadow Bonnie",
     base2: "Jeff The Killer",
-    result: { name: "Shadow Jeff", hp: 111, damage: 7, speed: 0.36, super: "AOE", img: "Shadow Jeff.png", rarity: "Exclusive" }
+    result: { name: "Shadow Jeff", hp: 89, damage: 10, speed: 0.14, super: null, img: "Shadow Jeff.png", rarity: "Exclusive" }
   },
   {
     id: 7,
     base1: "Jax",
     base2: "Huggy Wuggy",
-    result: { name: "Bad Blue Jax", hp: 40, damage: 12, speed: 0.7, super: "Splash", img: "Bad Blue Jax.png", rarity: "Exclusive" }
+    result: { name: "Bad Blue Jax", hp: 62, damage: 19, speed: 1.6, super: null, img: "Bad Blue Jax.png", rarity: "Exclusive" }
   },
   {
     id: 8,
     base1: "Steve",
     base2: "Enderman",
-    result: { name: "Ender Steve", hp: 36, damage: 18, speed: 0.8, super: null, img: "Ender Steve.png", rarity: "Exclusive" }
+    result: { name: "Ender Steve", hp: 60, damage: 11, speed: 1.64, super: null, img: "Ender Steve.png", rarity: "Exclusive" }
   },
   {
     id: 9,
     base1: "Natro Killer",
     base2: "Colton Anomaly",
-    result: { name: "Dark Dimon", hp: 62, damage: 17, speed: 0.75, super: null, img: "Dark Dimon.png", rarity: "Exclusive" }
+    result: { name: "Dark Dimon", hp: 100, damage: 33, speed: 1.4, super: null, img: "Dark Dimon.png", rarity: "Exclusive" }
+  },
+  {
+    id: 10,
+    base1: "Foxy",
+    base2: "Ocelot",
+    result: { name: "Lotoxy", hp: 38, damage: 10, speed: 1.1, super: null, img: "Dark Dimon.png", rarity: "Exclusive" }
   }
 ];
   
@@ -761,7 +774,6 @@ function saveGame() {
     name: player.name,
     coins: player.coins,
     cards: player.cards,
-    potions: player.potions,
     // Drużyna jest tablicą nazw kart, nie obiektów.
     team: [...player.team],
     stats: player.stats || {},
@@ -788,10 +800,6 @@ function loadGame() {
     player.name = typeof save.name === "string" ? save.name : "";
     player.coins = Number.isFinite(Number(save.coins)) ? Math.max(0, Number(save.coins)) : 0;
     player.cards = Array.isArray(save.cards) ? save.cards.filter(c => c && typeof c.name === "string") : [];
-    player.potions = {
-      death: Math.max(0, Number(save.potions?.death) || 0),
-      heal: Math.max(0, Number(save.potions?.heal) || 0)
-    };
     player.stats = save.stats && typeof save.stats === "object" ? save.stats : {};
     // Zachowaj powtórzenia tej samej karty, ale nie więcej niż wynosi jej liczba.
     const teamUsage = Object.create(null);
@@ -846,10 +854,14 @@ const playlist = [
 ];
 
 let currentSong = 0;
+bgMusic.addEventListener("ended", () => skipSong());
+const savedVolume = Number(localStorage.getItem("musicVolume") ?? 0.5);
+bgMusic.volume = savedVolume;
+document.querySelector('#musicControls input').value = savedVolume;
 
 function toggleMusic() {
   if (bgMusic.paused) {
-    bgMusic.play();
+    bgMusic.play().catch(console.warn);
   } else {
     bgMusic.pause();
   }
@@ -863,7 +875,7 @@ function skipSong() {
   }
 
   bgMusic.src = playlist[currentSong];
-  bgMusic.play();
+  bgMusic.play().catch(console.warn);
 
   console.log("⏭️ Odtwarzam:", playlist[currentSong]);
 }
@@ -871,7 +883,7 @@ function skipSong() {
 function clickSound() {
   const audio = new Audio("click.mp3");
   audio.volume = 0.3;
-  audio.play();
+  audio.play().catch(() => {});
 }
 
 function changeMusicVolume(value) {
@@ -882,6 +894,15 @@ function changeMusicVolume(value) {
 /* =====================================================
    ULEPSZENIA
    ===================================================== */
+function cleanupCards() {
+  player.cards = player.cards.filter(c => c.count > 0);
+  const used = {};
+  player.team = player.team.filter(n => {
+    used[n] = (used[n] || 0) + 1;
+    return used[n] <= (player.cards.find(c => c.name === n)?.count || 0);
+  });
+}
+
 function upgradeCaine() {
 
   const caine = player.cards.find(c => c.name === "Caine");
@@ -911,6 +932,8 @@ function upgradeCaine() {
     });
   }
 
+  cleanupCards();
+  renderTeam();
   alert("🎉 Ulepszenie zakończone!\nOtrzymujesz: Manga Caine!");
 
   renderInventory();
@@ -946,6 +969,8 @@ function upgradePirateClark() {
     });
   }
 
+  cleanupCards();
+  renderTeam();
   alert("🎉 Ulepszenie zakończone!\nOtrzymujesz: Manga Pirate Clark!");
 
   renderInventory();
@@ -957,6 +982,8 @@ function upgradePirateClark() {
    ===================================================== */
 function enterMonsterVsHuman() {
   battleMode = "monsterVsHuman";
+  isBossBattle = false;
+  autoBattleMode = false;
   isChallengeBattle = false;
 
   // 🛑 sprawdzenia
@@ -1030,10 +1057,60 @@ function enterMonsterVsHuman() {
   );
 
   // ⚔️ start walki
-  battleRunning = true; battleId++;
+  battleRunning = true; battleId++; defeatedEnemiesThisBattle = 0;
 
   playerUnits.forEach(u => autoAttack(u, enemyUnits));
   enemyUnits.forEach(u => autoAttack(u, playerUnits));
+}
+
+async function showBossReveal(boss) {
+  document.getElementById("bossReveal")?.remove();
+  const box = document.createElement("div");
+  box.id = "bossReveal";
+  document.body.appendChild(box);
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+  const flash = (color, ms) => box.animate(
+    [{ background: "#000" }, { background: color, offset: .3 }, { background: "#000" }], ms).finished;
+
+  // czarny ekran -> błyski fioletowe -> biały błysk
+  for (const black of [3000, 1000, 750]) {
+    await wait(black);
+    await flash("#a000ff", 350);
+  }
+  await wait(2000);
+  await flash("#fff", 2000);
+
+  // karta, a pod nią statystyki i umiejętność
+  const sk = SKILLS[boss.super];
+  box.innerHTML = `<div class="bossBox">
+    <h1>👑 BOSS ZDOBYTY! 👑</h1>
+    <img src="${boss.img}" alt="${boss.name}">
+    <h2>${boss.name}</h2>
+    <div class="bossStats">
+      ❤️ Życie: ${boss.hp}<br>⚔ Obrażenia: ${boss.damage}<br>⏱ Szybkość: ${boss.speed}s<br>
+      ${sk ? `${sk.icon} <b>${sk.name}</b>: ${sk.desc}` : "Brak umiejętności"}
+    </div></div>`;
+
+  await wait(5000);
+  const stats = box.querySelector(".bossStats");
+  stats.style.animation = "none";
+  stats.style.opacity = "0";
+  await wait(800);
+
+  const btn = document.createElement("button");
+  btn.className = "button";
+  btn.textContent = "Powrót do menu";
+  btn.onclick = () => {
+    clickSound();
+    autoBattleMode = false;
+    battleRunning = false;
+    battleId++;
+    document.querySelector(".screen.active")?.classList.remove("active");
+    document.getElementById("lobbyScreen").classList.add("active");
+    document.getElementById("coinsDisplay").textContent = player.coins;
+    box.remove();
+  };
+  stats.replaceWith(btn);
 }
 
 function playBossSound(name) {
@@ -1066,6 +1143,10 @@ function enterBossBattle() {
   if (player.team.length === 0) return alert("Wybierz drużynę!");
 
   isBossBattle = true;
+  isChallengeBattle = false;
+  autoBattleMode = false;
+  battleMode = "boss";
+  document.getElementById("battleLog").textContent = "";
 
   switchScreen("lobbyScreen", "battleScreen");
 
@@ -1095,7 +1176,7 @@ currentBoss = boss;
     { team: "enemy", card: { ...boss, currentHP: boss.hp }, element: el }
   ];
 
-  battleRunning = true; battleId++;
+  battleRunning = true; battleId++; defeatedEnemiesThisBattle = 0;
 
   playerUnits.forEach(u => autoAttack(u, enemyUnits));
   enemyUnits.forEach(u => autoAttack(u, playerUnits));
@@ -1143,13 +1224,6 @@ function doFusion(id) {
   // Usuń po 1 sztuce każdej z kart i zdejmij z drużyny karty, których już nie ma.
   have1.count--;
   have2.count--;
-  [f.base1, f.base2].forEach(name => {
-    const owned = player.cards.find(card => card.name === name);
-    if (!owned || owned.count <= 0) {
-      player.team = player.team.filter(teamName => teamName !== name);
-    }
-  });
-
   // dodaj nową kartę
   let existing = player.cards.find(c => c.name === f.result.name);
   if (existing) existing.count++;
@@ -1161,6 +1235,7 @@ function doFusion(id) {
     }
   }
 
+  cleanupCards();
   alert(`⚗️ Powstała nowa karta: ${f.result.name}!`);
 
   updateQuestProgress("fusion");
@@ -1192,7 +1267,7 @@ const quests = [
   },
   {
     id: 3,
-    title: "Kup 25 paczki kart",
+    title: "Kup 25 paczek kart",
     goal: 25,
     progress: 0,
     reward: { type: "coins", amount: "700" },
@@ -1311,99 +1386,8 @@ function updateQuestProgress(type) {
     }
   });
 
+  quests.forEach(q => q.progress = Math.min(q.progress, q.goal));
   saveGame();
-}
-
-/* =====================================================
-   MIKSTURY
-   ===================================================== */
-function enterPotions() {
-  switchScreen("lobbyScreen", "potionsScreen");
-  renderPotions();
-}
-
-function renderPotions() {
-  const div = document.getElementById("potionsList");
-  div.innerHTML = `
-    <div class="card">
-      <h3>Potion Śmierci</h3>
-      <p>Ilość: ${player.potions.death}</p>
-    </div>
-
-    <div class="card">
-      <h3>Potion Życia</h3>
-      <p>Ilość: ${player.potions.heal}</p>
-    </div>
-  `;
-}
-
-function buyPotion(type, cost) {
-  if (player.coins < cost) {
-    alert("Masz za mało 🪙!");
-    return;
-  }
-
-  player.coins -= cost;
-  player.potions[type]++;
-
-  document.getElementById("coinsDisplay").textContent = player.coins;
-
-  alert("Kupiono miksturę!");
-  saveGame();
-}
-
-function renderBattlePotions() {
-  const div = document.getElementById("battlePotions");
-
-  div.innerHTML = `
-    <button class="button" onclick="usePotion('death')">
-      ☠️ (${player.potions.death})
-    </button>
-
-    <button class="button" onclick="usePotion('heal')">
-      ❤️ (${player.potions.heal})
-    </button>
-  `;
-}
-
-function usePotion(type) {
-  if (!battleRunning || !["death", "heal"].includes(type)) return;
-  if ((Number(player.potions[type]) || 0) <= 0) {
-    alert("Nie masz tej mikstury!");
-    return;
-  }
-
-  if (type === "death") {
-    const enemiesAlive = alive(enemyUnits);
-    if (enemiesAlive.length === 0) return;
-    const target = enemiesAlive[Math.floor(Math.random() * enemiesAlive.length)];
-    target.card.currentHP = 0;
-    defeatedEnemiesThisBattle++;
-    alert(`☠️ Pokonano: ${target.card.name}`);
-  } else {
-    playerUnits.forEach(unit => {
-      if (unit.card.currentHP > 0) {
-        unit.card.currentHP = Math.min(unit.card.hp, unit.card.currentHP + Math.floor(unit.card.hp * 0.3));
-      }
-    });
-    alert("❤️ Drużyna uleczona!");
-  }
-
-  player.potions[type]--;
-  updateHPBars();
-  renderBattlePotions();
-  saveGame();
-
-  // Mikstura śmierci może zakończyć walkę bez kolejnego ataku automatycznego.
-  if (type === "death" && alive(enemyUnits).length === 0 && alive(playerUnits).length > 0) {
-    if (defeatedEnemiesThisBattle >= 3) player.coins += 18;
-    else if (defeatedEnemiesThisBattle === 2) player.coins += 10;
-    else if (defeatedEnemiesThisBattle === 1) player.coins += 5;
-    updateQuestProgress("winBattle");
-    document.getElementById("coinsDisplay").textContent = player.coins;
-    defeatedEnemiesThisBattle = 0;
-    endBattle("🏆 Wygrałeś!");
-  }
 }
 
 /* =====================================================
@@ -1462,7 +1446,7 @@ function renderChallenge() {
     }
   }
 
-  div.innerHTML = `
+  const html = `
     <div class="card">
       <h3>Wyzwanie</h3>
       <p>Przeciwnicy: ${currentChallenge.enemies.join(", ")}</p>
@@ -1480,6 +1464,8 @@ function renderChallenge() {
       }
     </div>
   `;
+  // podmieniaj tylko po zmianie, żeby nie gubić kliknięć
+  if (div.lastHtml !== html) { div.innerHTML = html; div.lastHtml = html; }
 }
 
 // ⚔️ start walki
@@ -1498,7 +1484,10 @@ function startChallenge() {
     return;
   }
 
+  autoBattleMode = false;
+  isBossBattle = false;
   switchScreen("challengeScreen", "battleScreen");
+  document.getElementById("battleLog").textContent = "";
 
   const pSide = document.getElementById("playerSide");
   const eSide = document.getElementById("enemySide");
@@ -1524,7 +1513,7 @@ function startChallenge() {
   // 👹 przeciwnicy
   enemyUnits = currentChallenge.enemies.map(name => {
     const card = allCards.find(c => c.name === name);
-    if (!isAllowedRandomBattleEnemy(card)) return null;
+    if (!card) return null;
 
     const el = createBattleCard(card);
     eSide.appendChild(el);
@@ -1536,7 +1525,7 @@ function startChallenge() {
     };
   }).filter(Boolean);
 
-  battleRunning = true; battleId++;
+  battleRunning = true; battleId++; defeatedEnemiesThisBattle = 0;
   isChallengeBattle = true;
 
   playerUnits.forEach(u => autoAttack(u, enemyUnits));
@@ -1547,9 +1536,10 @@ function startChallenge() {
    LOSOWANIE KART
    ===================================================== */
 const PACK_RARITY_WEIGHTS = {
-  starter: { Basic: 60, Rare: 28, Unprecedented: 10, Epic: 2 },
-  normal: { Basic: 54, Rare: 26, Epic: 15, Legendary: 4, Mythic: 0.9, Eternal: 0.1 },
-  super: { Rare: 50, Epic: 30, Legendary: 15, Mythic: 4.5, Eternal: 0.5 }
+  starter: { Basic: 55, Rare: 25, Unprecedented: 18, Epic: 2 },
+  normal: { Basic: 53, Rare: 27, Epic: 15, Legendary: 4.7, Mythic: 0.25, Eternal: 0.05 },
+  super: { Rare: 60, Epic: 28, Legendary: 7, Mythic: 0.8, Eternal: 0.2 },
+  omega: { Unprecedented: 50, Epic: 30, Legendary: 18, Mythic: 1.5, Eternal: 0.45, Celestial: 0.05 }
 };
 
 // Karty specjalne nie trafiają do zwykłych paczek.
@@ -1692,11 +1682,9 @@ player = {
   coins: 0,
   cards: [],
   team: [],
-  potions: {
-    death: 0,
-    heal: 0
-  }
 };
+
+  document.getElementById("playerName").value = "";
 
   // wróć do ekranu tworzenia postaci
   switchScreen(
@@ -1728,6 +1716,7 @@ function renderInventory() {
     "Legendary": 5,
     "Mythic": 6,
     "Eternal": 7,
+    "Celestial": 7.5,
     "Exclusive": 8,
 	"Upgrade": 9,
     "Boss": 10
@@ -1778,8 +1767,10 @@ function getSellValue(rarity) {
     case "Legendary": return 24;
     case "Mythic": return 32;
     case "Eternal": return 40;
+    case "Celestial": return 300;
     case "Exclusive": return 55;
     case "Boss": return 70;
+    case "Upgrade": return 200;
     default: return 0;
   }
 }
@@ -1788,6 +1779,8 @@ function sellCard(name) {
   const card = player.cards.find(c => c.name === name);
   if (!card) return;
 
+  if (player.cards.reduce((sum, c) => sum + c.count, 0) <= 1) return alert("Nie możesz sprzedać ostatniej karty!");
+
   const base = allCards.find(c => c.name === name);
   const sellValue = getSellValue(base.rarity);
 
@@ -1795,11 +1788,7 @@ function sellCard(name) {
 
   // usuń 1 sztukę
   card.count--;
-  if (card.count <= 0) {
-    player.cards = player.cards.filter(c => c.name !== name);
-    // usuń z drużyny jeśli była
-    player.team = player.team.filter(t => t !== name);
-  }
+  cleanupCards();
 
   player.coins = Number(player.coins) + sellValue;
 
@@ -1852,6 +1841,7 @@ function renderTeam() {
 
     const div = document.createElement("div");
     div.className = "card";
+    div.dataset.rarity = c.rarity;
     div.innerHTML = `
       <h3>${c.name}</h3>
       <p>Atak: ${c.damage}</p>
@@ -1894,7 +1884,6 @@ function buyStarterPack() {
   addPackCardToCollection(draw.card);
   openCaseAnimation(draw.card, draw.pool);
   updateQuestProgress("buyPack");
-  updateQuestProgress("collectCard");
   renderInventory();
   saveGame();
 }
@@ -1909,7 +1898,6 @@ function buyPack() {
   addPackCardToCollection(draw.card);
   openCaseAnimation(draw.card, draw.pool);
   updateQuestProgress("buyPack");
-  updateQuestProgress("collectCard");
   renderInventory();
   saveGame();
 }
@@ -1924,7 +1912,20 @@ function buySuperPack() {
   addPackCardToCollection(draw.card);
   openCaseAnimation(draw.card, draw.pool);
   updateQuestProgress("openSuperPack");
-  updateQuestProgress("collectCard");
+  updateQuestProgress("buyPack");
+  renderInventory();
+  saveGame();
+}
+
+function buyOmegaPack() {
+  if (player.coins < 750) return alert("Masz za mało 🪙!");
+  const draw = drawPackCard("omega");
+  if (!draw) return alert("Brak dostępnych kart w paczce Omega.");
+  player.coins -= 750;
+  document.getElementById("coinsDisplay").textContent = player.coins;
+  addPackCardToCollection(draw.card);
+  openCaseAnimation(draw.card, draw.pool);
+  updateQuestProgress("buyPack");
   renderInventory();
   saveGame();
 }
@@ -1932,7 +1933,7 @@ function buySuperPack() {
 /* ---------- animacja otwierania paczki ---------- */
 const RARITY_COLORS = {
   Basic: "#8a8a8a", Rare: "#2bff00", Unprecedented: "#19c200", Epic: "#d11ab4", Legendary: "#f7ff59",
-  Mythic: "#ff2a2a", Eternal: "#2aa8ff", Exclusive: "#ff9100", Upgrade: "#ff7a1a", Boss: "#b44dff"
+  Mythic: "#ff2a2a", Eternal: "#2aa8ff", Celestial: "#bff6ff", Exclusive: "#ff9100", Upgrade: "#ff7a1a", Boss: "#b44dff"
 };
 const CASE_BEFORE = 45;      // ile kart przelatuje przed wygraną
 const CASE_AFTER = 8;        // ile kart jest za nią
@@ -1960,6 +1961,7 @@ function closeCaseOpening() {
 function makeCaseCard(card) {
   const div = document.createElement("div");
   div.className = "caseCard";
+  div.dataset.rarity = card.rarity;
   div.style.setProperty("--rc", RARITY_COLORS[card.rarity] || "#777");
   div.innerHTML = `<img src="${card.img}" alt=""><div>${card.name}</div>`;
   return div;
@@ -2065,7 +2067,7 @@ let battleId = 0;   // zmienia się przy każdej nowej walce
 
 function isAllowedRandomBattleEnemy(card) {
   if (!card || card.type === "human") return false;
-  if (card.rarity === "Boss" || card.rarity === "Upgrade") return false;
+  if (["Boss", "Upgrade"].includes(card.rarity)) return false;
   if (getFusionCardNames().has(card.name)) return false;
   return true;
 }
@@ -2079,6 +2081,7 @@ function enterBattle() {
   battleRunning = false;
   battleMode = "normal";
   isChallengeBattle = false;
+  isBossBattle = false;
   if (player.team.length === 0) return alert("Wybierz drużynę!");
   switchScreen("lobbyScreen", "battleScreen");
 
@@ -2121,7 +2124,7 @@ function enterBattle() {
 
 const autoBtn = document.createElement("button");
 autoBtn.textContent = "⚡ Automatyczny pojedynek";
-autoBtn.className = "button";
+autoBtn.className = "button duelBtn";
 
 autoBtn.onclick = () => {
   autoBattleMode = true;
@@ -2129,8 +2132,22 @@ autoBtn.onclick = () => {
 };
 
 
-  pSide.appendChild(autoBtn);
-  renderBattlePotions();
+  const startBtn = document.createElement("button");
+  startBtn.textContent = "▶ Walcz";
+  startBtn.className = "button duelBtn";
+  startBtn.onclick = () => {
+    clickSound();
+    document.querySelectorAll(".duelBtn").forEach(b => b.remove());
+    battleRunning = true; battleId++; defeatedEnemiesThisBattle = 0;
+    playerUnits.forEach(u => autoAttack(u, enemyUnits));
+    enemyUnits.forEach(u => autoAttack(u, playerUnits));
+  };
+  const backBtn = document.createElement("button");
+  backBtn.textContent = "Powrót";
+  backBtn.className = "button duelBtn";
+  backBtn.onclick = () => { clickSound(); backToLobby(); };
+
+  pSide.append(startBtn, autoBtn, backBtn);
 }
 
 let autoBattleMode = false;
@@ -2207,7 +2224,7 @@ function startAutoBattle() {
   pSide.appendChild(stopBtn);
 
   // ⚔️ start walki
-  battleRunning = true; battleId++;
+  battleRunning = true; battleId++; defeatedEnemiesThisBattle = 0;
 
   playerUnits.forEach(u => autoAttack(u, enemyUnits));
   enemyUnits.forEach(u => autoAttack(u, playerUnits));
@@ -2293,9 +2310,7 @@ function endBattle(message) {
         player.cards.push({ ...currentBoss, count: 1, addedAt: Date.now() });
       }
 
-      if (!autoBattleMode) {
-        alert(`🔥 NIESAMOWITE! Zdobyłeś kartę BOSSA: ${currentBoss.name}!`);
-      }
+      showBossReveal(currentBoss);
     } else {
       if (!autoBattleMode) {
         alert("Pokonałeś bossa, ale nic nie wypadło...");
@@ -2305,11 +2320,6 @@ function endBattle(message) {
 
   // 🏆 nagrody CHALLENGE
   if (battleMode === "challenge" && message.includes("Wygrałeś") && currentChallenge) {
-
-    // quest
-    if (player.team.length === 1) {
-      updateQuestProgress("challengeSoloWin");
-    }
 
     if (currentChallenge.reward.type === "coins") {
       player.coins = Number(player.coins) + currentChallenge.reward.amount;
@@ -2341,6 +2351,7 @@ function endBattle(message) {
 
   isBossBattle = false;
 
+  document.getElementById("coinsDisplay").textContent = player.coins;
   saveGame();
 
   // 🔁 AUTO LOOP
@@ -2369,20 +2380,13 @@ const SKILLS = {
   Lifesteal: { icon: "🩸", name: "Wampiryzm",     desc: "Leczy się o połowę zadanych obrażeń" },
   Freeze:    { icon: "❄️", name: "Zamrożenie",    desc: "25% szans na spowolnienie celu" },
   Burn:      { icon: "🔥", name: "Podpalenie",    desc: "Cel płonie i traci 1 HP przez 3 tury" },
-  Shield:    { icon: "🛡️", name: "Tarcza",        desc: "Blokuje pierwszy otrzymany cios" }
+  Shield:    { icon: "🛡️", name: "Tarcza",        desc: "Blokuje pierwszy otrzymany cios" },
+  Double:    { icon: "⚔️", name: "Podwójny cios", desc: "Atakuje dwa razy ten sam cel" },
+  Heal:      { icon: "💖", name: "Uzdrowienie",   desc: "Atakuje i leczy najsłabszego sojusznika" },
+  Execute:   { icon: "☠️", name: "Egzekucja",     desc: "Podwójne obrażenia w cel poniżej 40% HP" }
 };
 
-// Karty bez umiejętności (poza Basic) dostają ją na stałe, wg nazwy karty
-(function assignSkills() {
-  const pool = ["Crit", "Lifesteal", "Freeze", "Burn", "Shield", "AOE", "Splash"];
-  allCards.forEach(c => {
-    if (c.super || c.rarity === "Basic") return;
-    let h = 0;
-    for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    c.super = pool[h % pool.length];
-  });
-})();
-
+// Umiejętności kart są zapisane na stałe w tablicy allCards (pole super), tak jak AOE i Splash.
 /* ---------- warstwa efektów wizualnych ---------- */
 const fxLayer = document.createElement("div");
 fxLayer.id = "fxLayer";
@@ -2467,10 +2471,11 @@ function igniteUnit(unit) {
 }
 
 function freezeUnit(unit) {
+  clearTimeout(unit.freezeTimer);
   unit.frozen = true;
   unit.element.classList.add("frozen");
   floatText(unit.element, "❄️ ZAMROŻONY", "#7fe3ff");
-  setTimeout(() => { unit.frozen = false; unit.element.classList.remove("frozen"); }, 2500);
+  unit.freezeTimer = setTimeout(() => { unit.frozen = false; unit.element.classList.remove("frozen"); }, 2500);
 }
 
 /* ---------- atak (zastępuje starą funkcję) ---------- */
@@ -2479,7 +2484,8 @@ async function attack(attacker, enemies) {
   if (!targets.length) return;
 
   const skill = attacker.card.super;
-  const pick = () => targets[Math.floor(Math.random() * targets.length)];
+  const chosen = attacker.targetSelector ? enemies[attacker.targetSelector.value] : attacker.target;
+  const pick = () => chosen && chosen.card.currentHP > 0 ? chosen : targets[Math.floor(Math.random() * targets.length)];
   let dmg = attacker.card.damage, crit = false, dealt = 0;
 
   attacker.element.style.setProperty("--dir", attacker.team === "player" ? 1 : -1);
@@ -2495,7 +2501,14 @@ async function attack(attacker, enemies) {
     fxBurst(main.element, "🌊", 5);
   } else {
     const t = pick();
+    if (skill === "Execute" && t.card.currentHP < t.card.hp * 0.4) { dmg *= 2; crit = true; }
     dealt += dealDamage(t, dmg, crit);
+    if (skill === "Double" && t.card.currentHP > 0) dealt += dealDamage(t, dmg);
+    if (skill === "Heal") {
+      const allies = alive(attacker.team === "player" ? playerUnits : enemyUnits);
+      const weakest = allies.sort((a, b) => a.card.currentHP / a.card.hp - b.card.currentHP / b.card.hp)[0];
+      if (weakest && weakest.card.currentHP < weakest.card.hp) healUnit(weakest, Math.max(1, Math.ceil(dmg / 2)));
+    }
     if (crit) flashClass(document.getElementById("battleScreen"), "shake", 350);
     if (skill === "Burn" && t.card.currentHP > 0) igniteUnit(t);
     if (skill === "Freeze" && t.card.currentHP > 0 && Math.random() < 0.25) freezeUnit(t);
@@ -2568,7 +2581,7 @@ async function startBattle() {
     enemyUnits.push({ team: "enemy", card: { ...c, currentHP: c.hp }, element: el });
   }
 
-  battleRunning = true; battleId++;
+  battleRunning = true; battleId++; defeatedEnemiesThisBattle = 0;
 
   playerUnits.forEach(u => autoAttack(u, enemyUnits));
   enemyUnits.forEach(u => autoAttack(u, playerUnits));
@@ -2600,7 +2613,7 @@ async function autoAttack(unit, enemies) {
     // policz ilu przeciwników padło po ataku
     const afterCount = alive(enemies).length;
     const defeatedNow = beforeCount - afterCount;
-    if (defeatedNow > 0) defeatedEnemiesThisBattle += defeatedNow;
+    if (unit.team === "player" && defeatedNow > 0) defeatedEnemiesThisBattle += defeatedNow;
 
 if (alive(playerUnits).length === 0) {
   defeatedEnemiesThisBattle = 0;
@@ -2658,6 +2671,9 @@ if (autoBattleMode) {
    START GRY
    ===================================================== */
 window.onload = () => {
+  document.getElementById("playerName").addEventListener("keydown", e => {
+    if (e.key === "Enter") createPlayer();
+  });
   loadGame();
 
   const data = localStorage.getItem("save");
