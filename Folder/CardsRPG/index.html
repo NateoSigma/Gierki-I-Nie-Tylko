@@ -166,6 +166,9 @@ input[type="text"]:focus { border-color: var(--accent2); box-shadow: 0 0 14px rg
 .card.dead      { filter: grayscale(1) brightness(.5); opacity: .45; transform: scale(.92) rotate(-4deg); pointer-events: none; }
 .card.shielded  { outline: 3px solid rgba(0,212,255,.7); outline-offset: 2px; }
 .card.frozen    { filter: saturate(.6) hue-rotate(160deg) brightness(1.2); box-shadow: 0 0 22px #7fe3ff; }
+.card.stunned   { box-shadow: 0 0 24px var(--gold); }
+.card.stunned img { animation: dizzy .3s infinite alternate; }
+@keyframes dizzy { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 .card.burning   { animation: burn .35s infinite alternate; }
 .attack { animation: lunge .28s ease; }
 .hit    { animation: hitFlash .25s; }
@@ -542,7 +545,7 @@ const allCards = [
   { name: "Luz", hp: 10, damage: 1, speed: 0.5, super: null, img: "Luz.png", rarity: "Basic" },
   { name: "Ocelot", hp: 8, damage: 3, speed: 0.4, super: null, img: "Ocelot.png", rarity: "Basic" },
   { name: "Pink Sheep", hp: 10, damage: 1, speed: 0.4, super: null, img: "Pink Sheep.png", rarity: "Basic" },
-  { name: "Poppy", hp: 25, damage: 4, speed: 1.0, super: null, img: "Poppy.png", rarity: "Basic" },
+  { name: "Poppy", hp: 25, damage: 4, speed: 1.0, super: "Stun", img: "Poppy.png", rarity: "Basic" },
   { name: "Posuch", hp: 20, damage: 3, speed: 0.95, super: null, img: "Posuch.png", rarity: "Basic" },
   { name: "Skeleton", hp: 20, damage: 5, speed: 1.0, super: "Crit", img: "Skeleton.png", rarity: "Basic" },
   { name: "Snow Golem", hp: 4, damage: 1, speed: 0.7, super: "Freeze", img: "Snow Golem.png", rarity: "Basic" },
@@ -570,7 +573,7 @@ const allCards = [
   { name: "Jax", hp: 12, damage: 8, speed: 0.8, super: "Splash", img: "Jax.png", rarity: "Rare" },
   { name: "Maisie", hp: 12, damage: 20, speed: 1.3, super: "Splash", img: "Maisie.png", rarity: "Rare" },
   { name: "Mico", hp: 14, damage: 6, speed: 0.72, super: "Freeze", img: "Mico.png", rarity: "Rare" },
-  { name: "Panda", hp: 30, damage: 2, speed: 0.81, super: null, img: "Panda.png", rarity: "Rare" },
+  { name: "Panda", hp: 30, damage: 2, speed: 0.81, super: "Stun", img: "Panda.png", rarity: "Rare" },
   { name: "Piglin Brutal", hp: 20, damage: 9, speed: 0.9, super: "Lifesteal", img: "Piglin Brutal.png", rarity: "Rare" },
   { name: "Slime", hp: 16, damage: 4, speed: 0.8, super: "Lifesteal", img: "Slime.png", rarity: "Rare" },
   { name: "Spider Jockey", hp: 36, damage: 9, speed: 1.1, super: "Lifesteal", img: "Spider Jockey.png", rarity: "Rare" },
@@ -586,7 +589,7 @@ const allCards = [
   { name: "Andy", hp: 15, damage: 9, speed: 0.6, super: "Lifesteal", img: "Andy.png", rarity: "Unprecedented" },
   { name: "Animatronics Cupcake", hp: 8, damage: 12, speed: 0.5, super: "Splash", img: "Animatronics Cupcake.png", rarity: "Unprecedented" },
   { name: "Ballora", hp: 32, damage: 5, speed: 0.6, super: "Freeze", img: "Ballora.png", rarity: "Unprecedented" },
-  { name: "Bendy", hp: 30, damage: 7, speed: 0.82, super: null, img: "Bendy.png", rarity: "Unprecedented" },
+  { name: "Bendy", hp: 30, damage: 7, speed: 0.82, super: "Stun", img: "Bendy.png", rarity: "Unprecedented" },
   { name: "Furry Woman", hp: 24, damage: 9, speed: 0.84, super: "Crit", img: "Furry Woman.png", rarity: "Unprecedented" },
   { name: "Mrs Furry", hp: 14, damage: 9, speed: 0.8, super: "Execute", img: "Mrs Furry.png", rarity: "Unprecedented" },
   { name: "Nautilus", hp: 26, damage: 4, speed: 0.6, super: "Freeze", img: "Nautilus.gif", rarity: "Unprecedented" },
@@ -598,7 +601,7 @@ const allCards = [
   
   { name: "Afton", hp: 20, damage: 9, speed: 0.7, super: "Crit", img: "Afton.png", rarity: "Epic" },
   { name: "Arin", hp: 10, damage: 36, speed: 1.0, super: "Splash", img: "Arin.png", rarity: "Epic" },
-  { name: "Caine", hp: 18, damage: 6, speed: 0.7, super: null, img: "Caine.png", rarity: "Epic" },
+  { name: "Caine", hp: 18, damage: 6, speed: 0.7, super: "Stun", img: "Caine.png", rarity: "Epic" },
   { name: "Creeper", hp: 20, damage: 40, speed: 1.5, super: "Splash", img: "Creeper.png", rarity: "Epic" },
   { name: "Demogorgon", hp: 30, damage: 6, speed: 1.0, super: "AOE", img: "Demogorgon.png", rarity: "Epic" },
   { name: "Doey", hp: 42, damage: 8, speed: 1.5, super: "Splash", img: "Doey.png", rarity: "Epic" },
@@ -907,7 +910,8 @@ const playlist = [
 
 let currentSong = 0;
 bgMusic.addEventListener("ended", () => skipSong());
-const savedVolume = Number(localStorage.getItem("musicVolume") ?? 0.5);
+const storedVolume = Number(localStorage.getItem("musicVolume") ?? 0.5);
+const savedVolume = storedVolume >= 0 && storedVolume <= 1 ? storedVolume : 0.5;
 bgMusic.volume = savedVolume;
 document.querySelector('#musicControls input').value = savedVolume;
 
@@ -2288,6 +2292,7 @@ autoBtn.textContent = "⚡ Automatyczny pojedynek";
 autoBtn.className = "button duelBtn";
 
 autoBtn.onclick = () => {
+  clickSound();
   autoBattleMode = true;
   startAutoBattle();
 };
@@ -2509,6 +2514,7 @@ function endBattle(message) {
   // 👹 tryb Potwór VS Człowiek
   if (battleMode === "monsterVsHuman" && message.includes("Wygrałeś")) {
     player.coins += 50;
+    log.textContent = message + " +50 🪙";
   }
 
   isBossBattle = false;
@@ -2545,7 +2551,8 @@ const SKILLS = {
   Shield:    { icon: "🛡️", name: "Tarcza",        desc: "Blokuje pierwszy otrzymany cios" },
   Double:    { icon: "⚔️", name: "Podwójny cios", desc: "Atakuje dwa razy ten sam cel" },
   Heal:      { icon: "💖", name: "Uzdrowienie",   desc: "Atakuje i leczy najsłabszego sojusznika" },
-  Execute:   { icon: "☠️", name: "Egzekucja",     desc: "Podwójne obrażenia w cel poniżej 40% HP" }
+  Execute:   { icon: "☠️", name: "Egzekucja",     desc: "Podwójne obrażenia w cel poniżej 40% HP" },
+  Stun:      { icon: "💫", name: "Ogłuszenie",    desc: "25% szans, że cel nie zaatakuje przez 1,5 s" }
 };
 
 // Umiejętności kart są zapisane na stałe w tablicy allCards (pole super), tak jak AOE i Splash.
@@ -2598,14 +2605,15 @@ function dealDamage(target, dmg, crit = false) {
     fxBurst(target.element, "🛡️", 4);
     return 0;
   }
-  c.currentHP = Math.max(0, c.currentHP - dmg);
+  const done = Math.min(dmg, c.currentHP);
+  c.currentHP -= done;
   flashClass(target.element, "hit");
   floatText(target.element, (crit ? "💥 " : "-") + dmg, crit ? "#ffd24a" : "#ff6b6b", crit);
   if (c.currentHP <= 0) {
     target.element.classList.add("dead");
     fxBurst(target.element, "💀", 5);
   }
-  return dmg;
+  return done;
 }
 
 function healUnit(unit, amount) {
@@ -2640,6 +2648,16 @@ function freezeUnit(unit) {
   unit.freezeTimer = setTimeout(() => { unit.frozen = false; unit.element.classList.remove("frozen"); }, 2500);
 }
 
+function stunUnit(unit) {
+  // po ogłuszeniu chwila odporności, żeby nie dało się blokować wroga bez końca
+  if (Date.now() < (unit.stunImmuneUntil || 0)) return;
+  unit.stunImmuneUntil = Date.now() + 3000;
+  unit.stunned = true;
+  unit.element.classList.add("stunned");
+  floatText(unit.element, "💫 OGŁUSZONY", "#ffd24a");
+  setTimeout(() => { unit.stunned = false; unit.element.classList.remove("stunned"); }, 1500);
+}
+
 /* ---------- atak (zastępuje starą funkcję) ---------- */
 async function attack(attacker, enemies) {
   const targets = alive(enemies);
@@ -2664,7 +2682,8 @@ async function attack(attacker, enemies) {
   } else {
     const t = pick();
     if (skill === "Execute" && t.card.currentHP < t.card.hp * 0.4) { dmg *= 2; crit = true; }
-    dealt += dealDamage(t, dmg, crit);
+    const firstHit = dealDamage(t, dmg, crit);
+    dealt += firstHit;
     if (skill === "Double" && t.card.currentHP > 0) dealt += dealDamage(t, dmg);
     if (skill === "Heal") {
       const allies = alive(attacker.team === "player" ? playerUnits : enemyUnits);
@@ -2672,8 +2691,10 @@ async function attack(attacker, enemies) {
       if (weakest && weakest.card.currentHP < weakest.card.hp) healUnit(weakest, Math.max(1, Math.ceil(dmg / 2)));
     }
     if (crit) flashClass(document.getElementById("battleScreen"), "shake", 350);
-    if (skill === "Burn" && t.card.currentHP > 0) igniteUnit(t);
-    if (skill === "Freeze" && t.card.currentHP > 0 && Math.random() < 0.25) freezeUnit(t);
+    const landed = firstHit > 0 && t.card.currentHP > 0;
+    if (skill === "Burn" && landed) igniteUnit(t);
+    if (skill === "Freeze" && landed && Math.random() < 0.25) freezeUnit(t);
+    if (skill === "Stun" && landed && Math.random() < 0.25) stunUnit(t);
   }
 
   if (skill === "Lifesteal" && dealt > 0) healUnit(attacker, Math.max(1, Math.ceil(dealt / 2)));
@@ -2758,6 +2779,9 @@ async function autoAttack(unit, enemies) {
     if (!battleRunning) return;
 
     await new Promise(res => setTimeout(res, unit.card.speed * 1000 * (unit.frozen ? 2.5 : 1)));
+    while (unit.stunned && battleRunning && battleId === myBattle) {
+      await new Promise(res => setTimeout(res, 100));
+    }
 
     if (!battleRunning || battleId !== myBattle || unit.card.currentHP <= 0) break;
 
@@ -2795,7 +2819,7 @@ if (alive(enemies).length === 0) {
           player.coins = Number(player.coins) + reward;
           document.getElementById("coinsDisplay").textContent = player.coins;
           if (!autoBattleMode) {
-            alert(`Zgineło ${defeatedEnemiesThisBattle} Postaci i zdobyłeś ${reward} 🪙!`);
+            alert(`Zginęło ${defeatedEnemiesThisBattle} Postaci i zdobyłeś ${reward} 🪙!`);
           }
         }
 
