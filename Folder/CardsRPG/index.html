@@ -856,13 +856,11 @@ function loadGame() {
     player.cards = Array.isArray(save.cards) ? save.cards.filter(c => c && typeof c.name === "string") : [];
     player.boxes = save.boxes && typeof save.boxes === "object" ? save.boxes : {};
     player.stats = save.stats && typeof save.stats === "object" ? save.stats : {};
-    // Zachowaj powtórzenia tej samej karty, ale nie więcej niż wynosi jej liczba.
-    const teamUsage = Object.create(null);
-    player.team = (Array.isArray(save.team) ? save.team : []).filter(name => {
+    // Każda postać może być w drużynie tylko raz.
+    player.team = (Array.isArray(save.team) ? save.team : []).filter((name, i, team) => {
       if (typeof name !== "string" || !allCards.some(card => card.name === name)) return false;
       const ownedCount = Number(player.cards.find(card => card.name === name)?.count) || 0;
-      teamUsage[name] = (teamUsage[name] || 0) + 1;
-      return teamUsage[name] <= ownedCount;
+      return ownedCount > 0 && team.indexOf(name) === i;
     }).slice(0, 3);
 
     if (Array.isArray(save.quests)) {
@@ -1878,9 +1876,8 @@ function addToTeam(name) {
     return;
   }
 
-  const inTeamCount = player.team.filter(x => x === name).length;
-  if (inTeamCount >= c.count) {
-    return alert(`Nie masz więcej sztuk ${c.name} do dodania!`);
+  if (player.team.includes(name)) {
+    return alert(`${c.name} już jest w drużynie!`);
   }
 
   player.team.push(c.name);
@@ -2121,7 +2118,7 @@ function openCaseAnimation(finalCard, eligiblePool = [finalCard]) {
    ===================================================== */
 // rzadkość: [szansa w % po pokonaniu przeciwnika, czas animacji w ms, ikona efektu]
 const BOXES = {
-  Basic: [20, 1000, "•"], Rare: [9, 1800, "✦"], Unprecedented: [1, 2200, "◆"], Epic: [0.5, 2800, "✸"],
+  Basic: [10, 1000, "•"], Rare: [1, 1800, "✦"], Unprecedented: [0.75, 2200, "◆"], Epic: [0.5, 2800, "✸"],
   Legendary: [0.1, 3400, "★"], Mythic: [0.05, 4000, "🔥"], Eternal: [0.01, 4800, "∞"], Celestial: [0.002, 6000, "✨"]
 };
 let boxBusy = false, boxTimers = [], toastTimer = 0;
