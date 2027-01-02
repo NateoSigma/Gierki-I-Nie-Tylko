@@ -687,16 +687,16 @@ const allCards = [
   
 
 	
-  { name: "Bad Blue Jax", hp: 40, damage: 12, speed: 0.7, super: "Splash", img: "Bad Blue Jax.png", rarity: "Exclusive" },
-  { name: "Bekin", hp: 14, damage: 4, speed: 0.9, super: "Shield", img: "Bekin.png", rarity: "Exclusive" },
-  { name: "Dark Dimon", hp: 62, damage: 17, speed: 0.75, super: "Freeze", img: "Dark Dimon.png", rarity: "Exclusive" },
-  { name: "Ender Steve", hp: 36, damage: 18, speed: 0.8, super: "Lifesteal", img: "Ender Steve.png", rarity: "Exclusive" },
+  { name: "Bad Blue Jax", hp: 62, damage: 19, speed: 1.6, super: "Splash", img: "Bad Blue Jax.png", rarity: "Exclusive" },
+  { name: "Bekin", hp: 22, damage: 4, speed: 2.12, super: "Shield", img: "Bekin.png", rarity: "Exclusive" },
+  { name: "Dark Dimon", hp: 100, damage: 33, speed: 1.4, super: "Freeze", img: "Dark Dimon.png", rarity: "Exclusive" },
+  { name: "Ender Steve", hp: 60, damage: 11, speed: 1.64, super: "Lifesteal", img: "Ender Steve.png", rarity: "Exclusive" },
   { name: "Lotoxy", hp: 38, damage: 10, speed: 1.1, super: "Freeze", img: "Lotoxy.png", rarity: "Exclusive" },
-  { name: "Permaton", hp: 40, damage: 18, speed: 1.8, super: "Shield", img: "Permaton.png", rarity: "Exclusive" },
-  { name: "Shadow Jeff", hp: 90, damage: 1, speed: 0.15, super: "Shield", img: "Shadow Jeff.png", rarity: "Exclusive" },
-  { name: "Zombox", hp: 40, damage: 6, speed: 0.42, super: "AOE", img: "Zombox.png", rarity: "Exclusive" },
-  { name: "Zombspri", hp: 24, damage: 7, speed: 0.82, super: "Shield", img: "Zombspri.png", rarity: "Exclusive" },
-  { name: "Zomchi", hp: 30, damage: 12, speed: 0.9, super: "Splash", img: "Zomchi.png", rarity: "Exclusive" },
+  { name: "Permaton", hp: 40, damage: 21, speed: 1.61, super: "Shield", img: "Permaton.png", rarity: "Exclusive" },
+  { name: "Shadow Jeff", hp: 89, damage: 10, speed: 0.14, super: "Shield", img: "Shadow Jeff.png", rarity: "Exclusive" },
+  { name: "Zombox", hp: 70, damage: 13, speed: 1.55, super: "AOE", img: "Zombox.png", rarity: "Exclusive" },
+  { name: "Zombspri", hp: 40, damage: 12, speed: 1.2, super: "Shield", img: "Zombspri.png", rarity: "Exclusive" },
+  { name: "Zomchi", hp: 50, damage: 12, speed: 2.5, super: "Splash", img: "Zomchi.png", rarity: "Exclusive" },
  
  
  
@@ -1136,14 +1136,13 @@ async function showBossReveal(boss) {
   await flash("#fff", 2000);
 
   // karta, a pod nią statystyki i umiejętność
-  const sk = SKILLS[boss.super];
   box.innerHTML = `<div class="bossBox">
     <h1>👑 BOSS ZDOBYTY! 👑</h1>
     <img src="${boss.img}" alt="${boss.name}">
     <h2>${boss.name}</h2>
     <div class="bossStats">
       ❤️ Życie: ${boss.hp}<br>⚔ Obrażenia: ${boss.damage}<br>⏱ Szybkość: ${boss.speed}s<br>
-      ${sk ? `${sk.icon} <b>${sk.name}</b>: ${sk.desc}` : "Brak umiejętności"}
+      ${getSkills(boss).map(k => `${SKILLS[k].icon} <b>${SKILLS[k].name}</b>: ${SKILLS[k].desc}`).join("<br>") || "Brak umiejętności"}
     </div></div>`;
 
   await wait(5000);
@@ -1805,7 +1804,7 @@ function renderInventory() {
       Rarity: ${base.rarity}<br>
       ❤️ ${base.hp} DMG ${base.damage}<br>
       Speed: ${base.speed}s<br>
-      Super: ${base.super || "Brak"}<br>
+      Super: ${skillNames(base)}<br>
       Ilość: ${card.count}<br>
       <button class='button' onclick="addToTeam('${base.name}')">Dodaj do drużyny</button>
       <button class='button' style="background:#552222; border-color:red;" onclick="sellCard('${base.name}')">💰 Sprzedaj (${sellValue}c)</button>
@@ -1902,7 +1901,7 @@ function renderTeam() {
       <p>Atak: ${c.damage}</p>
       <p>Życie: ${c.hp}</p>
       <p>Speed: ${c.speed}s</p>
-      <p>Super: ${c.super || "Brak"}</p>
+      <p>Super: ${skillNames(c)}</p>
       <p>Rzadkość: ${c.rarity}</p>
       <button class="button" onclick="removeFromTeam('${c.name}')">Usuń</button>
     `;
@@ -2103,11 +2102,10 @@ function openCaseAnimation(finalCard, eligiblePool = [finalCard]) {
     title.textContent = "✨ Wylosowano!";
     const color = RARITY_COLORS[finalCard.rarity] || "#fff";
     const owned = (player.cards.find(c => c.name === finalCard.name) || {}).count || 1;
-    const sk = (typeof SKILLS !== "undefined") && SKILLS[finalCard.super];
-    result.innerHTML = `
+      result.innerHTML = `
       <div class="resName" style="color:${color}; text-shadow:0 0 24px ${color}">${finalCard.name}</div>
       <div class="resSub">${finalCard.rarity} · ${owned === 1 ? "🆕 Nowa karta!" : "Masz już: ×" + owned}</div>
-      ${sk ? `<div class="resSub">${sk.icon} ${sk.name}: ${sk.desc}</div>` : ""}
+      ${getSkills(finalCard).map(k => `<div class="resSub">${SKILLS[k].icon} ${SKILLS[k].name}: ${SKILLS[k].desc}</div>`).join("")}
       <button class="button" onclick="clickSound(); closeCaseOpening()">✔ Odbierz</button>`;
     fxBurst(winner, "✨", 12);
     fxBurst(winner, "⭐", 6);
@@ -2553,7 +2551,16 @@ const SKILLS = {
   Stun:      { icon: "💫", name: "Ogłuszenie",    desc: "25% szans, że cel nie zaatakuje przez 1,5 s" }
 };
 
-// Umiejętności kart są zapisane na stałe w tablicy allCards (pole super), tak jak AOE i Splash.
+// Umiejętności to pole super w allCards: jedna ("Burn") albo kilka (["Burn", "Shield"]).
+function getSkills(card) {
+  return [...new Set([].concat(card.super || []))].filter(key => SKILLS[key]);
+}
+function hasSkill(card, key) {
+  return getSkills(card).includes(key);
+}
+function skillNames(card) {
+  return getSkills(card).join(", ") || "Brak";
+}
 /* ---------- warstwa efektów wizualnych ---------- */
 const fxLayer = document.createElement("div");
 fxLayer.id = "fxLayer";
@@ -2596,7 +2603,7 @@ function fxBurst(el, emoji, n = 6) {
 /* ---------- mechanika obrażeń i statusów ---------- */
 function dealDamage(target, dmg, crit = false) {
   const c = target.card;
-  if (c.super === "Shield" && !c.shieldUsed) {          // tarcza pochłania pierwszy cios
+  if (hasSkill(c, "Shield") && !c.shieldUsed) {          // tarcza pochłania pierwszy cios
     c.shieldUsed = true;
     target.element.classList.remove("shielded");
     floatText(target.element, "🛡️ BLOK", "#7fe3ff", true);
@@ -2661,7 +2668,7 @@ async function attack(attacker, enemies) {
   const targets = alive(enemies);
   if (!targets.length) return;
 
-  const skill = attacker.card.super;
+  const has = key => hasSkill(attacker.card, key);
   const chosen = attacker.targetSelector ? enemies[attacker.targetSelector.value] : attacker.target;
   const pick = () => chosen && chosen.card.currentHP > 0 ? chosen : targets[Math.floor(Math.random() * targets.length)];
   let dmg = attacker.card.damage, crit = false, dealt = 0;
@@ -2669,33 +2676,36 @@ async function attack(attacker, enemies) {
   attacker.element.style.setProperty("--dir", attacker.team === "player" ? 1 : -1);
   flashClass(attacker.element, "attack", 300);
 
-  if (skill === "Crit" && Math.random() < 0.25) { dmg *= 2; crit = true; }
+  if (has("Crit") && Math.random() < 0.25) { dmg *= 2; crit = true; }
 
-  if (skill === "AOE") {
-    targets.forEach(t => { dealt += dealDamage(t, dmg); fxBurst(t.element, "💥", 3); });
-  } else if (skill === "Splash") {
-    const main = pick();
-    targets.forEach(t => { dealt += dealDamage(t, t === main ? dmg : Math.floor(dmg / 2)); });
-    fxBurst(main.element, "🌊", 5);
-  } else {
-    const t = pick();
-    if (skill === "Execute" && t.card.currentHP < t.card.hp * 0.4) { dmg *= 2; crit = true; }
-    const firstHit = dealDamage(t, dmg, crit);
-    dealt += firstHit;
-    if (skill === "Double" && t.card.currentHP > 0) dealt += dealDamage(t, dmg);
-    if (skill === "Heal") {
-      const allies = alive(attacker.team === "player" ? playerUnits : enemyUnits);
-      const weakest = allies.sort((a, b) => a.card.currentHP / a.card.hp - b.card.currentHP / b.card.hp)[0];
-      if (weakest && weakest.card.currentHP < weakest.card.hp) healUnit(weakest, Math.max(1, Math.ceil(dmg / 2)));
-    }
-    if (crit) flashClass(document.getElementById("battleScreen"), "shake", 350);
-    const landed = firstHit > 0 && t.card.currentHP > 0;
-    if (skill === "Burn" && landed) igniteUnit(t);
-    if (skill === "Freeze" && landed && Math.random() < 0.25) freezeUnit(t);
-    if (skill === "Stun" && landed && Math.random() < 0.25) stunUnit(t);
+  // kogo trafia atak: AOE i Splash wszystkich, reszta jeden cel
+  const main = pick();
+  const hit = has("AOE") || has("Splash") ? targets : [main];
+
+  hit.forEach(t => {
+    let amount = has("AOE") || t === main ? dmg : Math.floor(dmg / 2);
+    let strong = crit;
+    if (has("Execute") && t.card.currentHP < t.card.hp * 0.4) { amount *= 2; strong = true; }
+
+    let done = dealDamage(t, amount, strong);
+    if (has("Double") && t.card.currentHP > 0) done += dealDamage(t, amount, strong);
+    dealt += done;
+
+    if (has("AOE")) fxBurst(t.element, "💥", 3);
+    const landed = done > 0 && t.card.currentHP > 0;
+    if (has("Burn") && landed) igniteUnit(t);
+    if (has("Freeze") && landed && Math.random() < 0.25) freezeUnit(t);
+    if (has("Stun") && landed && Math.random() < 0.25) stunUnit(t);
+  });
+  if (has("Splash")) fxBurst(main.element, "🌊", 5);
+  if (crit) flashClass(document.getElementById("battleScreen"), "shake", 350);
+
+  if (has("Heal")) {
+    const allies = alive(attacker.team === "player" ? playerUnits : enemyUnits);
+    const weakest = allies.sort((a, b) => a.card.currentHP / a.card.hp - b.card.currentHP / b.card.hp)[0];
+    if (weakest && weakest.card.currentHP < weakest.card.hp) healUnit(weakest, Math.max(1, Math.ceil(dmg / 2)));
   }
-
-  if (skill === "Lifesteal" && dealt > 0) healUnit(attacker, Math.max(1, Math.ceil(dealt / 2)));
+  if (has("Lifesteal") && dealt > 0) healUnit(attacker, Math.max(1, Math.ceil(dealt / 2)));
 
   updateHPBars();
   if (attacker.team === "enemy" && checkPlayerDefeat()) return;
@@ -2704,14 +2714,13 @@ async function attack(attacker, enemies) {
 /* ---------- karta w walce i paski HP (zastępują stare) ---------- */
 function createBattleCard(card) {
   const div = document.createElement("div");
-  const sk = SKILLS[card.super];
-  div.className = "card" + (card.super === "Shield" ? " shielded" : "");
+  div.className = "card" + (hasSkill(card, "Shield") ? " shielded" : "");
   div.setAttribute("data-rarity", card.rarity);
   div.innerHTML = `
     <img src="${card.img}" alt="${card.name}">
     <strong>${card.name}</strong><br>
     <small>⚔ ${card.damage} · ⏱ ${card.speed}s</small><br>
-    ${sk ? `<span class="skill" title="${sk.desc}">${sk.icon} ${sk.name}</span>` : ""}
+    ${getSkills(card).map(k => `<span class="skill" title="${SKILLS[k].desc}">${SKILLS[k].icon} ${SKILLS[k].name}</span>`).join(" ")}
     <div class="hp-bar-bg"><div class="hp-bar"></div></div>
     <small class="hp-text">${card.hp}/${card.hp}</small>
   `;
